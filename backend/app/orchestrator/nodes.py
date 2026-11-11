@@ -660,7 +660,14 @@ class Nodes:
             raise
         except Exception as e:
             validation["advisory"] = None
-            errors.append(_agent_error(VALIDATION_STEP, "A7", e))
+            advisory_error = _agent_error(VALIDATION_STEP, "A7", e)
+            if advisory_error["infrastructure"] == "schema_exhausted":
+                # AMENDMENT 6 (owner, 2026-11-11): A7's risk read also reads what the ARM produced,
+                # and only two of the three arms have one, so invalidating its exhausted repair
+                # would remove the hardest-to-parse copy from those arms alone. It stands as a
+                # declared gap (a result), reported by agent and by arm like every invalid answer.
+                advisory_error["infrastructure"] = None
+            errors.append(advisory_error)
         update: dict[str, Any] = {
             "validation": validation,
             "_detail": f"gates: {validation['outcome']}",

@@ -80,6 +80,41 @@ async def test_an_infrastructure_failure_in_the_claim_gate_is_not_a_blocked_copy
     assert INVALIDATION_REASON[kind] in failure["message"]
 
 
+async def test_a_repair_exhausted_a7_risk_read_stands_as_a_declared_gap_not_an_invalidation() -> (
+    None
+):
+    """Owner, 2026-11-11: the advisory reads the arm's copy too, and only two arms have one."""
+    from app.agents.mock import mock_agents
+    from tests.test_orchestrator_graph import Failing
+
+    agents = {**mock_agents(), "A7": Failing("A7", StructuredOutputInvalid("invalid after repair"))}
+    h = Harness(agents=agents)
+    out = await h.start()
+    assert out.status == "suspended" and not out.state.get("invalidated")
+    gap = next(e for e in out.state["errors"] if e["agent"] == "A7")
+    assert gap["error"] == "StructuredOutputInvalid" and gap["infrastructure"] is None
+
+
+async def test_an_outage_in_the_a7_risk_read_still_invalidates() -> None:
+    from app.agents.mock import mock_agents
+    from tests.test_orchestrator_graph import Failing
+
+    agents = {**mock_agents(), "A7": Failing("A7", ProviderUnavailable("503 on the advisory"))}
+    out = await Harness(agents=agents).start()
+    assert out.status == "invalidated"
+
+
+async def test_an_a3_repair_failure_is_still_invalidated_by_amendment_4() -> None:
+    """Amendment 6 narrows Amendment 4 for the gate and the advisory only."""
+    from app.agents.mock import mock_agents
+    from tests.test_orchestrator_graph import Failing
+
+    agents = {**mock_agents(), "A3": Failing("A3", StructuredOutputInvalid("invalid after repair"))}
+    out = await Harness(agents=agents).start()
+    assert out.status == "invalidated"
+    assert out.state["invalidated"]["infrastructure_failure"] == "schema_exhausted"
+
+
 def test_every_infrastructure_kind_has_its_own_words() -> None:
     assert set(INVALIDATION_REASON) == set(INFRASTRUCTURE_FAILURES)
     assert len(set(INVALIDATION_REASON.values())) == len(INVALIDATION_REASON)
