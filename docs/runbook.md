@@ -52,6 +52,17 @@ MAX_LLM_CALLS_PER_RUN=20           # registered; not below 19 in production (sta
   and it does NOT use the cap up: our own infrastructure dying is not a property of an arm. A third
   infrastructure failure of one campaign stops the batch and comes to the owner.
 - Resume after any kill is the same command; the checkpoint file is the record. Never delete it.
+- **PLANNING THE WEEK: B07 ALONE MAKES TWO ROUNDS ON ONE DAY IMPOSSIBLE.** B07 (the regulated
+  brand) has one request per round, so **3 regulated runs per round** (one per arm), and each uses
+  the strong tier for its claim extraction, whose quota is **20 requests a day** (reset 00:00
+  Pacific) against a **worst case of 6 calls per run** (3 drafts, each a call and its repair). One
+  round is therefore up to 18 strong calls, which is most of a day; **two rounds in one day need up
+  to 36 and cannot happen.** The driver enforces this: it refuses to start a regulated run unless
+  the day's quota has room for that run's 6, and stops the batch with the reset time
+  (`app/evaluation/strong_tier.py`). **If the schedule slips, catching up by doubling rounds in a
+  day is NOT available.** Plan B07's three rounds on separate days, at least 3 days in the worst
+  case for its 9 runs, and put them first in the week's plan, not last. Up to 54 strong calls are
+  approved for the whole of B07 (decision-log 2.63).
 
 ## The scope: 8 brands x 3 campaigns (settled 9 November 2026)
 
