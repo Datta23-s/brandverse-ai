@@ -35,7 +35,8 @@ URL = "postgresql://postgres:postgres@127.0.0.1:55432/brandverse_evaluation"
 # reads the copy of a run that is going to be re-run.
 READY_SQL = """
 select c.id::text, r.arm, r.request->>'brief' as brief, c.creative, r.status,
-       r.failure ->> 'invalidated' as invalidated
+       r.failure ->> 'invalidated' as invalidated,
+       c.validation ->> 'outcome' as validation_outcome
 from public.campaigns c
 join public.runs r on r.id = c.run_id and r.org_id = c.org_id
 join public.organisations o on o.id = c.org_id
@@ -46,7 +47,9 @@ order by r.created_at
 """
 
 
-def load_campaigns(url: str, only_requests: set[str] | None):  # type: ignore[no-untyped-def]
+def load_campaigns(  # type: ignore[no-untyped-def]
+    url: str, only_requests: set[str] | None, *, exclude_blocked: bool = False
+):
     from app.evaluation.blind import Campaign
     from app.evaluation.test_set import request_index, request_inputs
 
@@ -56,7 +59,7 @@ def load_campaigns(url: str, only_requests: set[str] | None):  # type: ignore[no
         rows = c.execute(READY_SQL).fetchall()
     out: list[Campaign] = []
     skipped: list[str] = []
-    for campaign_id, arm, brief, creative, _status, invalidated in rows:
+    for campaign_id, arm, brief, creative, _status, invalidated, validation_outcome in rows:
         request_id = by_brief.get(brief)
         if request_id is None:
             raise ValueError(f"campaign {campaign_id}: its brief is in no registered request")
@@ -65,6 +68,17 @@ def load_campaigns(url: str, only_requests: set[str] | None):  # type: ignore[no
             continue
         if only_requests is not None and request_id not in only_requests:
             skipped.append(f"{request_id}:{arm} (not in the rating subset)")
+            continue
+        if exclude_blocked and validation_outcome == "block":
+            # AMENDMENT 6 (owner, 2026-11-11): a blocked campaign cannot be shown to a rater, so it
+            # is excluded from the quality sample and COUNTED in the produced-usable-output rate
+            # instead (metrics.blocked_copy_lines). It is never replaced by another request, which
+            # would be choosing the sample by outcome, and never scored as a zero, which would put a
+            # failure to produce copy inside a measure of the copy's quality.
+            skipped.append(
+                f"{request_id}:{arm} (BLOCKED: no usable copy; counted in the usable-output "
+                "rate, not rated)"
+            )
             continue
         meta, inp = index[request_id], inputs[request_id]
         out.append(
@@ -97,7 +111,7 @@ def main() -> int:
     args = p.parse_args()
 
     only = set(rating_subset()) if args.rating else None
-    campaigns, skipped = load_campaigns(args.database_url, only)
+    campaigns, skipped = load_campaigns(args.database_url, only, exclude_blocked=bool(args.rating))
     print(f"campaigns ready to be seen: {len(campaigns)}")
     for line in skipped:
         print(f"  skipped {line}")

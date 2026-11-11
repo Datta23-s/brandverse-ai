@@ -593,6 +593,7 @@ class Nodes:
             }
         else:
             statements: list[Statement] | None
+            infrastructure_failed = False
             try:
                 statements = await self.d.extract_statements(ctx, creative["copy"])
                 report = evaluate(
@@ -611,7 +612,26 @@ class Nodes:
                 report = self._gate_error(
                     ctx, f"claim extraction failed, so the copy is unchecked: {type(e).__name__}"
                 )
-            if report.outcome == "block" and self.d.record_block is not None:
+                # AN INFRASTRUCTURE FAILURE IS NOT A BLOCKED COPY (owner, 2026-11-11, Amendment 6).
+                # A blocked copy is a RESULT, reported per arm as the share that produced no usable
+                # output; an outage, a rate limit, a network fault or an exhausted daily quota
+                # (the strong tier's 20 a day) is not the arm's doing, and recording it as a block
+                # would put the provider's bad minute into that rate. It becomes a declared gap of
+                # its kind, which ends the run invalidated before any human sees it, like every
+                # other agent's. EXCEPT `schema_exhausted`: a repair-exhausted failure here acts on
+                # the arm's own copy, so it stands as the block it is (Amendment 6). Amendment 2's
+                # sequence rule still applies: a 503 earlier in the failed sequence is classified
+                # `provider_unavailable` by the classifier, so it never reaches this branch as a
+                # schema failure.
+                kind = classify_infrastructure_failure(e)
+                if kind is not None and kind != "schema_exhausted":
+                    infrastructure_failed = True
+                    errors.append(_agent_error(VALIDATION_STEP, "A7", e))
+            if (
+                report.outcome == "block"
+                and self.d.record_block is not None
+                and not (infrastructure_failed)
+            ):
                 # Blocked and logged (Rules.md T2): every blocked draft, every round, so the
                 # findings outlive the run's state. A re-executed step may log a draft twice.
                 await self.d.record_block(state, report)

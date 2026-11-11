@@ -139,6 +139,26 @@ infrastructure failure has no primary result and is reported as such, never drop
 
 **Not changed, and why it is worth saying:** the constraint is an option in the code, OFF by default, so the approval queue cannot pick it up by accident; and it is registered here rather than living only as a flag, because a presentation rule that affects how a rater scores is part of the instrument, not a setting.
 
+#### Amendment 6 (2026-11-11): a repair-exhausted failure inside a gate is a RESULT; the blocked-copy rate is reported per arm; a blocked campaign is not rated
+
+*Pre-registration amendment, dated 11 November 2026, by the project owner, before the remaining 20 runs of round 1 and before any campaign of the rating subset was shown to a rater. It narrows Amendment 4 and leaves it otherwise unchanged.*
+
+**The amendment.** A structured-output failure whose one repair is also exhausted, **inside a validation gate operating on the arm's own generated copy** (step 11, the claim classifier's extraction of statements from the copy), **is a result and stands**. It is NOT an invalidation and Amendment 4 is NOT extended to it. The run ends as the gate ends it: the copy is blocked (`gate_error`: the copy could not be checked), the run parks, and the campaign's validation outcome is `block`.
+
+**Reasoning, the mirror of Amendment 4's.** Amendment 4 invalidates A3's failures because A3 receives arm-invariant input, so its failures are instrument noise. The claim gate reads **what the arm produced**: invalidating its failures would selectively remove the cases where an arm's copy was hardest to parse, a bias in the direction that flatters whichever arm fails most.
+
+**What is reported instead.** The **blocked-copy rate per arm**: the share of campaigns for which the arm failed to produce publishable copy (`metrics.blocked_copy_lines`, always printed, zero included, with the blocked requests named). A blocked campaign is a campaign whose `campaigns.validation.outcome` is `block`, whatever blocked it (a gate finding, or an extraction that failed after its repair). This is a finding in its own right and invalidation would have deleted it. The first occurrence is R19's Baseline A (the strong-tier regulated brand): its extraction failed on all three drafts.
+
+**How a blocked campaign is handled at rating (registered now, before the rating subset meets its first one).**
+1. **It is not shown to a rater** (`scripts/blind_presentation.py --rating` excludes it and lists it as skipped, with the reason).
+2. **It is excluded from the quality sample and counted in the produced-usable-output rate**, reported beside the quality scores and never merged into them.
+3. **It is not replaced** by another request (that would choose the sample by outcome), **and it is not scored as a zero** (that would put a failure to produce copy inside a measure of the copy's quality). The request stays in the frozen subset; the frozen selection is not re-drawn (decision-log 2.62: a re-draw is permitted only before any outcome exists).
+4. A quality comparison between two arms is made over the requests in the subset for which **both** arms produced usable copy, and states that n. The count of subset requests lost to a block is reported by arm, so a reader sees the quality figure and what it left out together.
+
+**The boundary this does not move.** An **infrastructure** failure at step 11 (rate limit, exhausted daily quota, provider outage, network, process) is NOT a blocked copy: it is a declared gap of its kind and invalidates the run before any human sees it, like every other agent's (Amendments 1 to 3). Amendment 2's sequence rule still decides: a 503 earlier in a failed extraction sequence classifies it `provider_unavailable`. Before this amendment step 11 recorded every extraction exception as a block, which would have put the provider's quota and outages into the blocked-copy rate; that was corrected (`Nodes.validate_evidence`) before any evaluation result relied on it.
+
+**Not changed.** Amendment 4 still invalidates A3's and A6's repair-exhausted failures and reports them by agent and by arm.
+
 #### Registration 2 of the run order (2026-11-09): the evaluation is 8 brands x 3 campaigns; B09 and B10 are excluded
 
 *A new dated registration, not an edit. Registration 1 (5 November, 10 brands, 30 requests, 90 runs) is superseded in the open: its figures, brand order and order-line hash stay in `evaluation/run_order.yaml` beside the new ones.*

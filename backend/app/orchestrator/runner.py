@@ -45,6 +45,19 @@ from app.orchestrator.state import Arm, Decision, Depth, RunState
 
 log = logging.getLogger(__name__)
 
+# What an invalidation says, by its infrastructure kind. The message used to read "the provider was
+# unavailable" for EVERY kind, which was wrong for all but one: a run invalidated by an exhausted
+# structured-output repair (Amendment 4) stored a message blaming the provider, and the kind beside
+# it said otherwise (found 11 November 2026). The kind is what classifies; this is only the words.
+INVALIDATION_REASON: dict[str, str] = {
+    "provider_unavailable": "the provider was unavailable",
+    "rate_limited": "the model's rate limit was exceeded",
+    "quota_exhausted": "the model's daily quota was used up",
+    "network_error": "a network failure occurred",
+    "process_crash": "the process was cancelled",
+    "schema_exhausted": "the structured output was invalid and its one repair was too",
+}
+
 APPROVAL_STEP = 12
 TRUTH_STEP = 3
 
@@ -383,14 +396,15 @@ class Pipeline:
         marker = dict(values["invalidated"])
         gaps = marker["gaps"]
         who = ", ".join(f"{g['agent']} (step {g['step']})" for g in gaps)
-        message = f"invalidated: the provider was unavailable for {who}"
+        kind = str(marker.get("infrastructure_failure"))
+        message = f"invalidated: {INVALIDATION_REASON.get(kind, kind)} for {who}"
         failure = {
             **marker,
             "invalidated": True,
             "step": min(int(g["step"]) for g in gaps),
             "message": message,
         }
-        log.error("run invalidated by a provider outage", extra={"failure": failure})
+        log.error("run invalidated (%s)", kind, extra={"failure": failure})
         await self._ledger.fail(run_id, None, facts_from_state(values), failure)
         try:
             await self._events.append(RunFailed(run_id=run_id, step=failure["step"], error=message))

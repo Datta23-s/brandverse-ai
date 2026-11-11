@@ -33,7 +33,7 @@ are therefore the serialising step of the whole evaluation.
 
 import json
 import os
-from collections.abc import Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -218,9 +218,15 @@ async def generate(
     wave: Wave,
     *,
     stop_after: int | None = None,
+    guard: Callable[[str], Awaitable[str | None]] | None = None,
 ) -> Report:
     """Run (or resume) one wave. `stop_after` ends the invocation after that many NEW starts, for
-    tests that simulate a batch that did not finish; the checkpoint is what carries on."""
+    tests that simulate a batch that did not finish; the checkpoint is what carries on.
+
+    `guard(request_id)` is asked BEFORE an attempt is begun (before its `intent` is written, so a
+    refusal leaves no half-started attempt in the checkpoint). A reason string stops the batch with
+    `GenerationStopped`; the evaluation's strong-tier headroom is its one user
+    (`app/evaluation/strong_tier.py`)."""
     report = Report()
     if (position := int(wave.split(":")[1])) > 1:
         # Refused, not warned: campaign N+1 reads the memory that N's approval writes. The whole
@@ -265,6 +271,8 @@ async def generate(
             is_rerun = any(a.outcome == "invalidated" for a in state.attempts)
             if not is_rerun and stop_after is not None and started_now >= stop_after:
                 return report  # counts ITEMS begun; a re-run of the item in hand is not a new item
+            if guard is not None and (why := await guard(item.request_id)) is not None:
+                raise GenerationStopped(f"{item.key}: {why}")
             number = len(state.attempts) + 1
             if is_rerun:
                 report.reruns.append(item.key)

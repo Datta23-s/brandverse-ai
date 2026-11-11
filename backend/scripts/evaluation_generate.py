@@ -200,6 +200,54 @@ def invalidated_attempts(checkpoint: Any) -> set[tuple[str, int, str]]:
     }
 
 
+_STRONG_TODAY_SQL = """
+select count(*) from public.llm_calls
+where model = %(model)s
+  and outcome <> 'refused'
+  and created_at >= date_trunc('day', now() at time zone %(zone)s) at time zone %(zone)s
+"""
+_NEXT_RESET_SQL = """
+select (date_trunc('day', now() at time zone %(zone)s) + interval '1 day') at time zone %(zone)s
+"""
+
+
+def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
+    """The strong-tier pre-flight (`app/evaluation/strong_tier.py`): before a run of a request that
+    touches the strong tier is started, the day's quota must have room for its worst case. The count
+    is read from `llm_calls` at each check, with the gateway's own day boundary and the same
+    definition of a counted call (not refused), so the pre-flight and the admission refusal cannot
+    disagree about what is used."""
+    from app.core.config import get_settings
+    from app.evaluation.strong_tier import strong_guard, worst_case_strong_calls_per_run
+    from app.evaluation.test_set import plan_requests
+    from app.llm.ledger import reset_zone
+    from app.llm.registry import Tier, registry_from
+
+    settings = get_settings()
+    registry = registry_from(settings.models_config_path)
+    model = registry.model(Tier.STRONG)
+    zone = reset_zone(registry)
+    regulated = {rid for rid, req in plan_requests().items() if req.regulated}
+
+    async def made_today() -> int:
+        with psycopg.connect(url, autocommit=True) as c:
+            row = c.execute(_STRONG_TODAY_SQL, {"model": model.id, "zone": zone}).fetchone()
+        return int(row[0]) if row else 0
+
+    def resets_at() -> datetime:
+        with psycopg.connect(url, autocommit=True) as c:
+            row = c.execute(_NEXT_RESET_SQL, {"zone": zone}).fetchone()
+        return row[0]  # type: ignore[index,no-any-return]
+
+    return strong_guard(
+        touches_strong=lambda rid: rid in regulated,
+        made_today=made_today,
+        rpd=model.rate_limits.rpd,
+        worst_case=worst_case_strong_calls_per_run(settings.max_revision_rounds),
+        resets_at=resets_at,
+    )
+
+
 def report_figures(url: str) -> list[dict[str, Any]]:
     with psycopg.connect(url, autocommit=True) as c:
         cur = c.execute(FIGURES_SQL)
@@ -322,6 +370,7 @@ async def drive(args: argparse.Namespace) -> int:
         )
 
     approver = uuid4()
+    strong_guard = build_strong_guard(url)
     checkpoint = Checkpoint(CHECKPOINT)
     # Invalidations that ALREADY exist are not what the halt is for. The retroactive Amendment 4
     # invalidation of R13's Proposed run is in the checkpoint before this batch starts, and a halt
@@ -387,7 +436,9 @@ async def drive(args: argparse.Namespace) -> int:
                         break
                     before = set(checkpoint.state())
                     try:
-                        report = await generate(items, runner, checkpoint, args.wave, stop_after=1)
+                        report = await generate(
+                            items, runner, checkpoint, args.wave, stop_after=1, guard=strong_guard
+                        )
                     except GenerationStopped as e:
                         stopped = f"GenerationStopped: {e}"
                         break

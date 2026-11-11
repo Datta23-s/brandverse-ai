@@ -100,6 +100,9 @@ class RunRecord:
     work_calls: int
     work_cost_usd: float
     model_ms: float
+    # The validation outcome of the run's campaign ("pass", "block", ...), None when it has none.
+    # Read for the BLOCKED-COPY rate only (Amendment 6); no headline figure uses it.
+    validation_outcome: str | None = None
 
     @property
     def ending(self) -> Ending:
@@ -261,7 +264,11 @@ def arm_totals(runs: Iterable[RunRecord]) -> ArmTotals:
         model_ms=sum(r.model_ms for r in rows),
         local_research_ms=sum(r.local_research_ms or 0.0 for r in rows),
         searches_unknown=sum(1 for r in rows if r.searches is None),
-        pages_unknown=sum(1 for r in rows if r.pages_fetched is None),
+        # Baseline A fetches no pages by construction (no research step), so its null
+        # `pages_fetched` is a structural zero, not an unknown: the same case as its timings, found
+        # by the canary for timings and missed here until 11 November 2026, so every Baseline A
+        # pairing printed INCOMPLETE INPUTS for a figure that was not missing.
+        pages_unknown=sum(1 for r in rows if r.pages_fetched is None and r.arm != "baseline_a"),
         # Baseline A's absent timings are a structural zero, not an unknown (see
         # `RunRecord.local_research_ms`).
         timings_unknown=sum(1 for r in rows if r.timings is None and r.arm != "baseline_a"),
@@ -671,6 +678,36 @@ def schema_failure_lines(failures: SchemaFailures) -> list[str]:
     return out
 
 
+def blocked_copy_lines(paired: Sequence[PairedRequest]) -> list[str]:
+    """THE SHARE OF CAMPAIGNS FOR WHICH THE ARM FAILED TO PRODUCE PUBLISHABLE COPY, per arm
+    (Amendment 6, owner, 2026-11-11). Always printed, zero included.
+
+    A campaign is BLOCKED when its validation outcome is `block`: the gates stopped the copy, or
+    claim extraction failed after its repair so the copy could not be checked. It is a RESULT, never
+    an invalidation: a repair-exhausted failure inside a gate acts on the arm's own generated copy,
+    so invalidating it would remove the cases where an arm's copy was hardest to parse, a bias that
+    flatters whichever arm fails most. It is not in the quality sample (a rater cannot be shown it:
+    `scripts/blind_presentation.py`) and is counted HERE instead, as the produced-usable-output rate
+    beside the quality scores, never merged into them."""
+    arms = sorted({arm for p in paired for arm in p.arms})
+    if not arms:
+        return ["BLOCKED COPY (Amendment 6): no paired requests yet"]
+    out = [
+        "BLOCKED COPY (Amendment 6): the share of campaigns for which the arm produced no "
+        "publishable copy (a RESULT, not invalidated, and not in the quality sample)"
+    ]
+    for arm in arms:
+        rows = [p.arms[arm] for p in paired if arm in p.arms]
+        blocked = [r for r in rows if r.validation_outcome == "block"]
+        share = len(blocked) / len(rows) if rows else 0.0
+        out.append(
+            f"  {arm:11} {len(blocked)} of {len(rows)} blocked = {share:.0%}; usable output "
+            f"{len(rows) - len(blocked)} of {len(rows)}"
+        )
+        out += [f"      blocked: {r.request_id} run {r.run_id}" for r in blocked]
+    return out
+
+
 async def schema_failures(conn: AsyncConnection, org_ids: Collection[UUID]) -> SchemaFailures:
     cur = await conn.execute(SCHEMA_FAILURES_SQL, {"org_ids": list(org_ids)})
     calls = {
@@ -783,6 +820,7 @@ class Report:
         out += ["-- the engine --", *self.depth.lines()]
         out += ["-- infrastructure --", *invalidation_lines(self.invalidations)]
         out += ["-- schema --", *schema_failure_lines(self.schema)]
+        out += ["-- usable output --", *blocked_copy_lines(self.paired)]
         out += ["-- scheduling --", *scheduling_defect_lines(self.defects)]
         out += ["-- sample --", f"  {self.quality_sample}"]
         return out
@@ -835,7 +873,8 @@ select r.id, r.arm, r.request ->> 'brief', r.status, r.failure, r.created_at,
        exists (select 1 from public.runs s where s.supersedes_run_id = r.id) as superseded,
        r.supersedes_run_id,
        exists (select 1 from public.llm_calls l
-               where l.run_id = r.id and l.outcome = 'provider_unavailable') as provider_retry
+               where l.run_id = r.id and l.outcome = 'provider_unavailable') as provider_retry,
+       c.validation ->> 'outcome' as validation_outcome
 from public.runs r
 join public.organisations o on o.id = r.org_id
 left join public.campaigns c on c.run_id = r.id and c.org_id = r.org_id
@@ -863,7 +902,7 @@ async def run_records(conn: AsyncConnection, org_ids: Collection[UUID]) -> list[
     for row in await cur.fetchall():
         (
             run_id, arm, brief, status, failure, created_at, searches, pages, depth, timings,
-            necessity, superseded, supersedes, provider_retry,
+            necessity, superseded, supersedes, provider_retry, validation_outcome,
         ) = row  # fmt: skip
         request_id = by_brief.get(brief)
         if request_id is None:
@@ -898,6 +937,7 @@ async def run_records(conn: AsyncConnection, org_ids: Collection[UUID]) -> list[
                     for c in run_calls
                     if c.last_attempt and c.outcome not in ("orphaned", "provider_unavailable")
                 ),
+                validation_outcome=validation_outcome,
             )
         )
     return records
