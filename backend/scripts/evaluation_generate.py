@@ -190,6 +190,16 @@ order by r.created_at
 """
 
 
+def invalidated_attempts(checkpoint: Any) -> set[tuple[str, int, str]]:
+    """(item, attempt number, kind) for every attempt the checkpoint records as invalidated."""
+    return {
+        (key, attempt.number, str(attempt.infrastructure_failure))
+        for key, state in checkpoint.state().items()
+        for attempt in state.attempts
+        if attempt.outcome == "invalidated"
+    }
+
+
 def report_figures(url: str) -> list[dict[str, Any]]:
     with psycopg.connect(url, autocommit=True) as c:
         cur = c.execute(FIGURES_SQL)
@@ -313,6 +323,17 @@ async def drive(args: argparse.Namespace) -> int:
 
     approver = uuid4()
     checkpoint = Checkpoint(CHECKPOINT)
+    # Invalidations that ALREADY exist are not what the halt is for. The retroactive Amendment 4
+    # invalidation of R13's Proposed run is in the checkpoint before this batch starts, and a halt
+    # on "any invalidated attempt" would stop the batch before it did anything (found reading this
+    # before the run, 11 November). The halt fires on a NEW one, whose re-run has not been seen.
+    already_invalidated = invalidated_attempts(checkpoint)
+    if already_invalidated:
+        print(
+            f"invalidations already recorded (not a halt; their re-runs are part of this batch): "
+            f"{sorted(already_invalidated)}",
+            flush=True,
+        )
     supervisor = WorkerSupervisor(launch, crash_log=SCRATCH / f"crashes_{stamp}.jsonl")
     if not await supervisor.start():
         print("worker did not become ready; log:", log_path, flush=True)
@@ -385,17 +406,12 @@ async def drive(args: argparse.Namespace) -> int:
                         stopped = "no progress in a pass: stopping rather than looping"
                         break
                     if args.halt_on_invalidation:
-                        invalid = [
-                            (key, attempt.infrastructure_failure)
-                            for key, state in checkpoint.state().items()
-                            for attempt in state.attempts
-                            if attempt.outcome == "invalidated"
-                        ]
-                        if invalid:
+                        new = invalidated_attempts(checkpoint) - already_invalidated
+                        if new:
                             stopped = (
-                                "THE FIRST INFRASTRUCTURE INVALIDATION: "
-                                f"{invalid}. Stopping so the re-run can be read before the rest "
-                                "(owner, 9 November 2026)."
+                                "A NEW INFRASTRUCTURE INVALIDATION: "
+                                f"{sorted(new)}. Stopping so its re-run can be read before the "
+                                "rest (owner, 9 November 2026)."
                             )
                             break
     finally:
