@@ -25,6 +25,7 @@ blocks the copy with `gate_error`; nothing reaches a reviewer unchecked.
 
 import logging
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
@@ -32,6 +33,11 @@ from psycopg import AsyncConnection
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.call_budget import (
+    LONG_CALL_MAX_OUTPUT_TOKENS,
+    LONG_CALL_THINKING_BUDGET_TOKENS,
+    LONG_CALL_TIMEOUT_S,
+)
 from app.core.gates import (
     Finding,
     GateReport,
@@ -94,6 +100,28 @@ def claims_block(claims: Sequence[Claim]) -> str:
     return "\n".join(f"{c.id} | {c.claim_type} | {c.text}" for c in claims)
 
 
+STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS = 2048
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractionLimits:
+    max_output_tokens: int
+    timeout_s: float | None  # None: the gateway's default
+    thinking_budget_tokens: int | None  # None: none passed
+
+
+def extraction_limits(tier: Tier) -> ExtractionLimits:
+    """The cap, thinking budget and timeout of one extraction. AMENDMENT 7 (owner, 2026-11-29): on
+    the STRONG tier, a long call site (all 8 strong extractions in round 1 stopped at 2034 tokens
+    against 2048); on the Standard tier unchanged (its longest output in round 1 was 277 tokens),
+    so it keeps the gateway's default timeout and no thinking budget."""
+    if tier is Tier.STRONG:
+        return ExtractionLimits(
+            LONG_CALL_MAX_OUTPUT_TOKENS, LONG_CALL_TIMEOUT_S, LONG_CALL_THINKING_BUDGET_TOKENS
+        )
+    return ExtractionLimits(STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS, None, None)
+
+
 async def extract_statements(
     gateway: LLMGateway,
     prompts: PromptLibrary,
@@ -104,6 +132,7 @@ async def extract_statements(
     tier: tuple[Tier, str] | None = None,
 ) -> list[Statement]:
     chosen, reason = tier or classifier_tier(truth)
+    limits = extraction_limits(chosen)
     prompt = prompts.get(*CLAIM_EXTRACT).render(
         copy="\n\n".join(f"[{name}]\n{text}" for name, text in copy.items()),
         claims=claims_block(truth_context(truth)),
@@ -114,7 +143,9 @@ async def extract_statements(
         prompt=prompt,
         ctx=ctx,
         route_reason=reason,
-        max_output_tokens=2048,
+        max_output_tokens=limits.max_output_tokens,
+        timeout_s=limits.timeout_s,
+        thinking_budget_tokens=limits.thinking_budget_tokens,
     )
     return [Statement(s.quote, s.claim_id, s.labelled_deduction) for s in extracted.statements]
 

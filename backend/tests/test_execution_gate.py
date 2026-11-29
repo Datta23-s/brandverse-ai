@@ -196,10 +196,11 @@ async def test_a_job_without_settings_has_no_deadline_and_still_runs() -> None:
 # ── Settings and logging ──────────────────────────────────────────────────────────────────────
 
 
-def test_the_production_job_timeout_is_1800_seconds() -> None:
+def test_the_production_job_timeout_is_1920_seconds() -> None:
     """Basis: research measured at 205 to 359 s, so 600 s gave under a 2x margin and contention
-    consumed it; 1800 s is about 5x the worst seen (owner, 2026-11-04)."""
-    assert Settings(_env_file=None).worker_job_timeout_s == 1800  # type: ignore[call-arg]
+    consumed it; 1800 s was about 5x the worst seen (owner, 2026-11-04). Raised to 1920 s by
+    Amendment 7 (owner, 2026-11-29): 900 s research + 4 long calls x 150 s + 7 x 60 s."""
+    assert Settings(_env_file=None).worker_job_timeout_s == 1920  # type: ignore[call-arg]
 
 
 def test_unbuffer_stdio_turns_on_line_buffering_for_a_redirected_stream(

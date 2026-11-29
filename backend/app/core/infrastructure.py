@@ -2,7 +2,9 @@
 (docs/evaluation-plan.md §2, the attempt rule fixed 2026-10-17, amended 2026-11-05).
 
 Exactly five kinds qualify, and nothing else (the fifth, `provider_unavailable`, is the amendment
-of 2026-11-05, made before any evaluation data existed):
+of 2026-11-05, made before any evaluation data existed). Later amendments add `schema_exhausted`
+(Amendment 4), `client_timeout` and the ruling-only `instrument_defect` (Amendment 7); see
+INFRASTRUCTURE_FAILURES below for each one's reasoning:
 
 - `rate_limited` — `LLMRateLimited`: rate-limit waits exceeded their cap (Rules.md C10).
 - `quota_exhausted` — `QuotaExhausted`: the model's daily quota is used up (Rules.md C9).
@@ -41,6 +43,7 @@ import httpx
 import psycopg
 
 from app.errors import (
+    ClientTimeout,
     LLMRateLimited,
     ProviderCircuitOpen,
     ProviderUnavailable,
@@ -67,6 +70,15 @@ from app.llm.gateway import SEQUENCE_ATTRIBUTE, is_provider_unavailable
 # Every occurrence is therefore recorded BY AGENT AND BY ARM and reported
 # (`app/evaluation/metrics.py`, `schema_failure_lines`): if they cluster in one arm or one agent,
 # that is a finding.
+#
+# AMENDMENT 7 (owner, 2026-11-29) adds two more, each with its own name:
+# * `client_timeout`: the gateway's OWN HTTP timeout ended a call (`ClientTimeout`). It used to be
+#   read as `network_error` through httpx's timeout in the cause chain; a call still generating when
+#   our clock ran out is not a transport failure, so it is told apart. It invalidates, as
+#   `network_error` did, so no run's fate changes; only what a reader can tell.
+# * `instrument_defect`: set ONLY by an owner ruling recorded in the checkpoint (the first case is
+#   R19 Baseline A, `10659afa`: every extraction truncated at the old cap). The classifier never
+#   returns it: nothing in an exception can show that an instrument setting was wrong.
 InfrastructureFailure = Literal[
     "rate_limited",
     "quota_exhausted",
@@ -74,6 +86,8 @@ InfrastructureFailure = Literal[
     "process_crash",
     "provider_unavailable",
     "schema_exhausted",
+    "client_timeout",
+    "instrument_defect",
 ]
 INFRASTRUCTURE_FAILURES: tuple[InfrastructureFailure, ...] = (
     "rate_limited",
@@ -82,7 +96,11 @@ INFRASTRUCTURE_FAILURES: tuple[InfrastructureFailure, ...] = (
     "process_crash",
     "provider_unavailable",
     "schema_exhausted",
+    "client_timeout",
+    "instrument_defect",
 )
+# The kinds an owner ruling may set and the classifier never does.
+RULING_ONLY_KINDS: frozenset[str] = frozenset({"instrument_defect"})
 
 _NETWORK: tuple[type[BaseException], ...] = (
     APIConnectionError,
@@ -138,6 +156,10 @@ def classify_infrastructure_failure(exc: BaseException) -> InfrastructureFailure
         is_provider_unavailable(e) for e in chain
     ):
         return "provider_unavailable"
+    # AMENDMENT 7: BEFORE the network check, because a client timeout's cause chain holds httpx's
+    # timeout, which is an `httpx.TransportError` and would otherwise read as `network_error`.
+    if any(isinstance(e, ClientTimeout) for e in chain):
+        return "client_timeout"
     if any(isinstance(e, _NETWORK) for e in chain):
         return "network_error"
     # The SEQUENCE rule (owner, 2026-11-06; evaluation-plan.md Amendment 2): a failure that ends a

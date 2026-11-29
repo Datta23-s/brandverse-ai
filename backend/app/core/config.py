@@ -13,7 +13,12 @@ from uuid import UUID
 from pydantic import Field, HttpUrl, RedisDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.call_budget import logical_calls, sequential_model_calls, worst_case_calls
+from app.core.call_budget import (
+    LONG_CALL_TIMEOUT_S,
+    logical_calls,
+    sequential_timeout_s,
+    worst_case_calls,
+)
 
 # backend/app/core/config.py -> repository root, where `.env` lives (Architecture.md §11).
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -72,7 +77,9 @@ class Settings(BaseSettings):
     # ARQ kills a job at this limit; the job fails its own run just inside it (workers/jobs.py).
     # 1800 s (owner, 2026-11-04): research was measured at 205 to 359 s, so the old 600 s gave under
     # a 2x margin and contention consumed it (the stage-2 probe); 1800 s is about 5x the worst seen.
-    worker_job_timeout_s: int = Field(default=1800, ge=1)
+    # 1920 s (AMENDMENT 7, owner, 2026-11-29): the least the research-step validator accepts with a
+    # 900 s research step once the long call sites run at 150 s: 900 + 4 x 150 + 7 x 60 = 1920.
+    worker_job_timeout_s: int = Field(default=1920, ge=1)
     # Diagnostic (off by default): fail the research step with its name if it takes longer than
     # this. It fires only while the event loop is running. (There is deliberately NO repeating
     # stack-dump setting: `faulthandler.dump_traceback_later` reads other threads' frames without
@@ -207,8 +214,9 @@ class Settings(BaseSettings):
     def research_timeout_range_s(self) -> tuple[float, float]:
         """The research-step timeout a production or evaluation worker must set: at least 60 s, and
         at most what is left of the job timeout after the sequential model calls that follow it
-        (call_budget.sequential_model_calls, each at the per-call timeout)."""
-        after = sequential_model_calls(self.max_revision_rounds) * self.llm_call_timeout_s
+        (call_budget.sequential_timeout_s: each at its own timeout, the long call sites of
+        Amendment 7 at LONG_CALL_TIMEOUT_S)."""
+        after = sequential_timeout_s(self.max_revision_rounds, self.llm_call_timeout_s)
         return 60.0, float(self.worker_job_timeout_s) - after
 
     @model_validator(mode="after")
@@ -269,9 +277,9 @@ class Settings(BaseSettings):
                     f"holding committed.jsonl) for an evaluation worker (it is {snap}): without "
                     "it every D1 and D2 run fails, because live research is held"
                 )
-        longest_pending_s = (
-            self.llm_max_rate_limit_waits + 1
-        ) * self.llm_call_timeout_s + self.llm_max_rate_limit_wait_s
+        longest_pending_s = (self.llm_max_rate_limit_waits + 1) * max(
+            self.llm_call_timeout_s, LONG_CALL_TIMEOUT_S
+        ) + self.llm_max_rate_limit_wait_s
         if self.llm_pending_expiry_s <= longest_pending_s:
             raise ValueError(
                 f"llm_pending_expiry_s ({self.llm_pending_expiry_s}) must exceed the longest a "

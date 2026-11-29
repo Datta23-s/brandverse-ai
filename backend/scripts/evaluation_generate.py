@@ -152,7 +152,7 @@ def worker_env(url: str) -> dict[str, str]:
         "PIPELINE_AGENTS": "real",
         "RESEARCH_SNAPSHOT_DIR": str(SNAPSHOT),
         "RESEARCH_STEP_TIMEOUT_S": "900",
-        "WORKER_JOB_TIMEOUT_S": "1800",
+        "WORKER_JOB_TIMEOUT_S": "1920",  # Amendment 7: 900 + 4 x 150 + 7 x 60
         "MAX_LLM_CALLS_PER_RUN": "20",
         # The strong tier is reachable for the regulated brand's step-11 claim check (T4). The
         # per-organisation cap cannot be used here: it requires the organisation to be is_practice
@@ -206,6 +206,9 @@ where model = %(model)s
   and outcome <> 'refused'
   and created_at >= date_trunc('day', now() at time zone %(zone)s) at time zone %(zone)s
 """
+_STRONG_SPENT_SQL = """
+select count(*) from public.llm_calls where tier = 'strong' and outcome <> 'refused'
+"""
 _NEXT_RESET_SQL = """
 select (date_trunc('day', now() at time zone %(zone)s) + interval '1 day') at time zone %(zone)s
 """
@@ -234,6 +237,12 @@ def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
             row = c.execute(_STRONG_TODAY_SQL, {"model": model.id, "zone": zone}).fetchone()
         return int(row[0]) if row else 0
 
+    async def spent_in_evaluation() -> int:
+        """Amendment 7's envelope: every strong-tier row of THIS database that was not refused."""
+        with psycopg.connect(url, autocommit=True) as c:
+            row = c.execute(_STRONG_SPENT_SQL).fetchone()
+        return int(row[0]) if row else 0
+
     def resets_at() -> datetime:
         with psycopg.connect(url, autocommit=True) as c:
             row = c.execute(_NEXT_RESET_SQL, {"zone": zone}).fetchone()
@@ -245,6 +254,7 @@ def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
         rpd=model.rate_limits.rpd,
         worst_case=worst_case_strong_calls_per_run(settings.max_revision_rounds),
         resets_at=resets_at,
+        spent_in_evaluation=spent_in_evaluation,
     )
 
 

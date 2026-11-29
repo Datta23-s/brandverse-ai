@@ -127,6 +127,8 @@ class Attempted:
 @dataclass(slots=True)
 class ItemState:
     attempts: list[Attempted] = field(default_factory=list)
+    # An owner's allowance beyond the re-run cap (Amendment 7), from `allowance` events.
+    extra_attempts: int = 0
 
     @property
     def done(self) -> bool:
@@ -189,6 +191,12 @@ class Checkpoint:
                 att.run_id = att.run_id or e.get("run_id")
                 att.outcome = e["outcome"]
                 att.infrastructure_failure = e.get("infrastructure_failure")
+            elif kind == "allowance":
+                # An OWNER's ruling (Amendment 7): attempts beyond the cap for this item only. It
+                # must name the ruling it rests on, so an allowance cannot appear from nowhere.
+                if not e.get("ruling") or int(e["extra_attempts"]) < 1:
+                    raise ValueError(f"checkpoint: allowance for {e['item']} has no ruling")
+                st.extra_attempts += int(e["extra_attempts"])
         return states
 
 
@@ -260,12 +268,19 @@ async def generate(
             if state.done:
                 continue
         while True:
-            action = next_action(state.counted()) if state.counted() else "rerun"
+            counted = state.counted()
+            action = next_action(counted, state.extra_attempts) if counted else "rerun"
             if action == "accept":
                 break
             if action == "escalate":
+                tried = (
+                    f"the original, {MAX_RERUNS} re-runs and the owner's "
+                    f"{state.extra_attempts} additional attempt(s)"
+                    if state.extra_attempts
+                    else f"the original and {MAX_RERUNS} re-runs"
+                )
                 raise GenerationStopped(
-                    f"{item.key}: the original and {MAX_RERUNS} re-runs all failed on "
+                    f"{item.key}: {tried} all failed on "
                     "infrastructure. It comes to the owner and is not re-run."
                 )
             is_rerun = any(a.outcome == "invalidated" for a in state.attempts)

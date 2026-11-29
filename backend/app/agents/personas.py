@@ -19,6 +19,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.base import AgentContext
 from app.agents.outputs import CustomerOutput, Persona
+from app.core.call_budget import (
+    LONG_CALL_MAX_OUTPUT_TOKENS,
+    LONG_CALL_THINKING_BUDGET_TOKENS,
+    LONG_CALL_TIMEOUT_S,
+)
 from app.core.claim_classifier import claims_block, truth_context
 from app.llm.gateway import LLMGateway
 from app.llm.prompts import PromptLibrary
@@ -33,7 +38,10 @@ MAX_TITLES = 10
 # question with the same cap and is cut at the same place). A2, with the longest answer, has had
 # 2048 since it was written. A cap is a bound on a registered quantity (three personas, each with
 # up to three jobs, objections and channels), and this one did not cover it (decision-log 2.40).
-MAX_OUTPUT_TOKENS = 2048
+# 2048 -> 4096 by AMENDMENT 7 (owner, 2026-11-29): all 4 of A3's failed calls in round 1 stopped
+# at 2031 to 2032 tokens. A3 is one of the two long call sites: it also gets an explicit thinking
+# budget and the long HTTP timeout (`app/core/call_budget.py`).
+MAX_OUTPUT_TOKENS = LONG_CALL_MAX_OUTPUT_TOKENS
 
 
 class _RawPersona(BaseModel):
@@ -79,6 +87,8 @@ class PersonaAnalyst:
             ctx=ctx.call_context(self.id),
             route_reason="A3 personas: default tier",
             max_output_tokens=MAX_OUTPUT_TOKENS,
+            timeout_s=LONG_CALL_TIMEOUT_S,
+            thinking_budget_tokens=LONG_CALL_THINKING_BUDGET_TOKENS,
         )
         return CustomerOutput(
             personas=[

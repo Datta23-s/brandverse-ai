@@ -56,6 +56,9 @@ INVALIDATION_REASON: dict[str, str] = {
     "network_error": "a network failure occurred",
     "process_crash": "the process was cancelled",
     "schema_exhausted": "the structured output was invalid and its one repair was too",
+    # Amendment 7 (owner, 2026-11-29)
+    "client_timeout": "the call exceeded the client's own timeout",
+    "instrument_defect": "an instrument setting was defective (owner ruling)",
 }
 
 APPROVAL_STEP = 12

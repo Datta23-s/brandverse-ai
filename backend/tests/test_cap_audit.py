@@ -12,8 +12,13 @@ import pytest
 
 from app.agents.market import PAGES_BY_DEPTH
 from app.core.call_budget import (
+    LONG_CALL_MAX_OUTPUT_TOKENS,
+    LONG_CALL_THINKING_BUDGET_TOKENS,
+    LONG_CALL_TIMEOUT_S,
     logical_calls,
+    long_sequential_calls,
     sequential_model_calls,
+    sequential_timeout_s,
     worst_case_calls,
 )
 from app.core.config import Settings
@@ -107,12 +112,14 @@ def test_the_job_timeout_exceeds_a_run_that_is_slow_everywhere_but_never_repaire
     call the sum passes 1800 s: that is the job timeout doing its job (a visible failure, ruled
     4 November), and the finding recorded in decision-log 2.39."""
     research_timeout_s = 900
-    worst_s = (
-        research_timeout_s
-        + sequential_model_calls(DEFAULT["max_revision_rounds"]) * DEFAULT["llm_call_timeout_s"]
-    )
-    assert worst_s == 1560
-    assert DEFAULT["worker_job_timeout_s"] > worst_s
+    rounds = DEFAULT["max_revision_rounds"]
+    assert sequential_model_calls(rounds) == 11
+    # AMENDMENT 7: 4 of the 11 are long call sites (A3's fan-out slot, one extraction per draft)
+    assert long_sequential_calls(rounds) == 4
+    worst_s = research_timeout_s + sequential_timeout_s(rounds, DEFAULT["llm_call_timeout_s"])
+    assert worst_s == 900 + 4 * LONG_CALL_TIMEOUT_S + 7 * 60 == 1920
+    # exactly the least the research-step validator accepts (its upper bound is inclusive)
+    assert DEFAULT["worker_job_timeout_s"] >= worst_s
 
 
 def test_an_evaluation_worker_refuses_to_start_without_the_recorded_snapshot(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -134,19 +141,22 @@ def test_a_production_or_evaluation_worker_refuses_to_start_without_a_research_t
     tmp_path,  # type: ignore[no-untyped-def]
 ) -> None:
     """Owner, 2026-11-06: enforced, not documented. The range is 60 s to what the job timeout
-    leaves after the sequential model calls (1800 - 11 x 60 = 1140 s)."""
+    leaves after the sequential model calls, each at its own timeout (Amendment 7:
+    1920 - (4 x 150 + 7 x 60) = 900 s)."""
     low, high = make_settings().research_timeout_range_s()
-    assert (low, high) == (60.0, 1140.0)
+    assert (low, high) == (60.0, 900.0)
+    # the old job timeout would now refuse the evaluation's 900 s research step
+    assert make_settings(worker_job_timeout_s=1800).research_timeout_range_s()[1] == 780.0
     real = {"pipeline_agents": "real"}
     (tmp_path / "committed.jsonl").write_text("", encoding="utf-8")
     for extra in (
         {"environment": "production", "fake_runs_enabled": False},
         {"evaluation_run": True, "research_snapshot_dir": tmp_path},
     ):
-        for bad in (None, 59.0, 1141.0):
+        for bad in (None, 59.0, 901.0):
             with pytest.raises(ValueError, match="RESEARCH_STEP_TIMEOUT_S must be set"):
                 make_settings(**real, **extra, research_step_timeout_s=bad)
-        for good in (60.0, 900.0, 1140.0):
+        for good in (60.0, 450.0, 900.0):
             ok = make_settings(**real, **extra, research_step_timeout_s=good)
             assert ok.research_step_timeout_s == good
     # a development worker and a mock-agent worker are not asked
@@ -166,10 +176,23 @@ def test_a3s_output_cap_covers_three_personas_with_three_lists_each() -> None:
 
 
 def test_a_call_cannot_stay_pending_past_its_expiry() -> None:
-    longest = (DEFAULT["llm_max_rate_limit_waits"] + 1) * DEFAULT["llm_call_timeout_s"] + DEFAULT[
-        "llm_max_rate_limit_wait_s"
-    ]
+    """Every call at the LONGEST timeout any call site uses (Amendment 7: 150 s), so the check
+    models the slowest call and not the default one: (3 + 1) x 150 + 90 = 690 s < 900 s."""
+    longest = (DEFAULT["llm_max_rate_limit_waits"] + 1) * max(
+        DEFAULT["llm_call_timeout_s"], LONG_CALL_TIMEOUT_S
+    ) + DEFAULT["llm_max_rate_limit_wait_s"]
+    assert longest == 690
     assert DEFAULT["llm_pending_expiry_s"] > longest
+
+
+def test_the_long_call_sites_get_the_amendment_7_cap_and_no_other_does() -> None:
+    """Amendment 7: 4096 and a 1024-token thinking budget on the strong-tier claim extraction and on
+    A3, and on no other call site (each keeps its own cap)."""
+    from app.agents import market, personas
+
+    assert LONG_CALL_MAX_OUTPUT_TOKENS == 4096 and LONG_CALL_THINKING_BUDGET_TOKENS == 1024
+    assert personas.MAX_OUTPUT_TOKENS == LONG_CALL_MAX_OUTPUT_TOKENS
+    assert market.MAX_OUTPUT_TOKENS == 2048
 
 
 # ── 4. memory ────────────────────────────────────────────────────────────────────────────────

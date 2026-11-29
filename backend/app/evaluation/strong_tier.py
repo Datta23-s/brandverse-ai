@@ -39,6 +39,26 @@ from datetime import datetime
 
 STRONG_CALLS_PER_RUN_FACTOR = 2  # the call and at most one repair, per draft
 
+# THE ENVELOPE (owner, 2026-11-11: up to 54 strong calls for the evaluation), ENFORCED in code by
+# Amendment 7 (owner, 2026-11-29). It counts every strong-tier row of the evaluation database that
+# was not refused, provider retries included (the provider was asked). Before a run that touches the
+# strong tier is started, `spent + worst case of one run` must fit inside it, the same rule as the
+# daily quota's; otherwise the batch STOPS and the owner decides. So the stop can come before 54 is
+# literally reached: a run the envelope could not finish is never started.
+STRONG_ENVELOPE_CALLS = 54
+
+
+def envelope_refusal(*, spent: int, envelope: int, worst_case: int) -> str | None:
+    """Why the next run that touches the strong tier may not be started, or None when it may."""
+    left = envelope - spent
+    if left >= worst_case:
+        return None
+    return (
+        f"STRONG-TIER ENVELOPE: {spent} of the evaluation's {envelope} strong calls are spent, "
+        f"{left} remain, and one regulated run's worst case is {worst_case}. ESCALATED to the "
+        "owner (Amendment 7): the envelope is not exceeded and not raised without a ruling."
+    )
+
 
 def worst_case_strong_calls_per_run(max_revision_rounds: int) -> int:
     """Logical strong calls of one run that touches the tier: the call and its one repair, for
@@ -72,14 +92,23 @@ def strong_guard(
     rpd: int,
     worst_case: int,
     resets_at: Callable[[], datetime] | None = None,
+    spent_in_evaluation: Callable[[], Awaitable[int]] | None = None,
+    envelope: int = STRONG_ENVELOPE_CALLS,
 ) -> Guard:
     """The guard `generate` calls before it begins an item. A request that does not touch the
-    strong tier is never refused by it; the count is read at the moment of the check, not once at
-    start-up, because earlier items of the same batch spend the quota."""
+    strong tier is never refused by it; the counts are read at the moment of the check, not once at
+    start-up, because earlier items of the same batch spend the quota and the envelope. The
+    envelope is checked first: when it refuses, waiting for the daily reset would not help."""
 
     async def check(request_id: str) -> str | None:
         if not touches_strong(request_id):
             return None
+        if spent_in_evaluation is not None and (
+            why := envelope_refusal(
+                spent=await spent_in_evaluation(), envelope=envelope, worst_case=worst_case
+            )
+        ):
+            return why
         return preflight_refusal(
             made_today=await made_today(),
             rpd=rpd,

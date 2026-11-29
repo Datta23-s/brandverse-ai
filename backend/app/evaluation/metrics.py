@@ -615,6 +615,22 @@ group by r.arm, l.agent_id, l.prompt_id, l.outcome
 order by r.arm, l.agent_id, l.prompt_id
 """
 
+# AMENDMENT 7 (owner, 2026-11-29; migration 0049): a call whose finish reason is `length` was CUT
+# OFF by its output cap. Counted by arm, agent and prompt, whatever its outcome (a truncated answer
+# can still validate), so a cap that binds is visible instead of inferred from token counts.
+TRUNCATED_CALLS_SQL = """
+select r.arm, l.agent_id, l.prompt_id, count(*)::int
+from public.llm_calls l
+join public.runs r on r.id = l.run_id and r.org_id = l.org_id
+join public.organisations o on o.id = l.org_id
+where l.org_id = any(%(org_ids)s)
+  and not o.is_practice
+  and not o.is_test
+  and l.finish_reason = 'length'
+group by r.arm, l.agent_id, l.prompt_id
+order by r.arm, l.agent_id, l.prompt_id
+"""
+
 # The runs an exhausted repair invalidated, by arm and by the agent that failed.
 SCHEMA_INVALIDATIONS_SQL = """
 select r.arm, g.gap ->> 'agent' as agent, count(*)::int
@@ -636,6 +652,8 @@ class SchemaFailures:
 
     invalid_calls: Mapping[tuple[str, str, str], int]
     invalidated_runs: Mapping[tuple[str, str], int]
+    # Amendment 7: calls whose finish reason is `length`, by (arm, agent, prompt).
+    truncated_calls: Mapping[tuple[str, str, str], int] = field(default_factory=dict)
 
     def by_arm(self) -> dict[str, int]:
         out: dict[str, int] = {}
@@ -650,11 +668,21 @@ class SchemaFailures:
         return out
 
 
+def truncation_lines(failures: SchemaFailures) -> list[str]:
+    """Always printed, zero included (Amendment 7): a cap that binds must show itself."""
+    if not failures.truncated_calls:
+        return ["  TRUNCATED (finish reason `length`; Amendment 7): none"]
+    out = ["  TRUNCATED (finish reason `length`; Amendment 7) by arm, agent and prompt:"]
+    for (arm, agent, prompt), n in sorted(failures.truncated_calls.items()):
+        out.append(f"    {arm:11} {agent:10} {prompt:18} {n}")
+    return out
+
+
 def schema_failure_lines(failures: SchemaFailures) -> list[str]:
     """Always printed, zero included: a rule that removes runs must show its work."""
     if not failures.invalid_calls and not failures.invalidated_runs:
-        return ["SCHEMA FAILURES (invalid output; Amendment 4): none"]
-    out = ["SCHEMA FAILURES (invalid output; Amendment 4)"]
+        return ["SCHEMA FAILURES (invalid output; Amendment 4): none", *truncation_lines(failures)]
+    out = ["SCHEMA FAILURES (invalid output; Amendment 4)", *truncation_lines(failures)]
     out.append("  invalid answers by arm, agent and prompt (the repair rescues most of them):")
     for (arm, agent, prompt), n in sorted(failures.invalid_calls.items()):
         out.append(f"    {arm:11} {agent:10} {prompt:18} {n}")
@@ -716,7 +744,12 @@ async def schema_failures(conn: AsyncConnection, org_ids: Collection[UUID]) -> S
     }
     cur = await conn.execute(SCHEMA_INVALIDATIONS_SQL, {"org_ids": list(org_ids)})
     runs = {(str(arm), str(agent)): int(n) for arm, agent, n in await cur.fetchall()}
-    return SchemaFailures(calls, runs)
+    cur = await conn.execute(TRUNCATED_CALLS_SQL, {"org_ids": list(org_ids)})
+    truncated = {
+        (str(arm), str(agent), str(prompt)): int(n)
+        for arm, agent, prompt, n in await cur.fetchall()
+    }
+    return SchemaFailures(calls, runs, truncated)
 
 
 def scheduling_defect_lines(defects: Sequence[SchedulingDefect]) -> list[str]:

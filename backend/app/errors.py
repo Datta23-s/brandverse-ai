@@ -62,6 +62,13 @@ class LLMCallFailed(LLMError):
     """The provider call failed (not a rate limit); recorded as error, not retried."""
 
 
+class ClientTimeout(LLMCallFailed):
+    """The gateway's OWN HTTP timeout ended the call before the provider answered (Amendment 7,
+    owner, 2026-11-29). Recorded with outcome `client_timeout` and classified `client_timeout`,
+    never `network_error`: a call that was still generating when our clock ran out is not a
+    transport failure, and the two must be told apart in every report. Not retried."""
+
+
 class ProviderUnavailable(LLMCallFailed):
     """The provider answered with a server-side unavailability (503 "high demand", 500, 502, 504,
     any 5xx) on every attempt the gateway was allowed. The fifth infrastructure-failure kind,

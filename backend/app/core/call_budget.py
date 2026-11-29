@@ -35,3 +35,29 @@ def sequential_model_calls(max_revision_rounds: int) -> int:
     """Calls that run one after another (the fan-out of A1, A2, A3 runs in parallel, so it counts
     once): the brief check, one fan-out slot, and three per draft."""
     return BRIEF_CHECK_CALLS + 1 + CALLS_PER_DRAFT * (1 + max_revision_rounds)
+
+
+# AMENDMENT 7 (owner, 2026-11-29; docs/evaluation-plan.md). Two call sites, and only two, produce
+# long structured answers: the STRONG-tier claim extraction (`claim_classifier.extract_statements`)
+# and A3 (`agents/personas.py`). Round 1 truncated every one of their failures at the old 2048 cap.
+# They get a larger cap, an explicit thinking budget, and a longer HTTP timeout, chosen by CALL
+# SITE and not by tier (A3 is a Standard-tier call). Every other call keeps its own cap and the
+# default timeout (`Settings.llm_call_timeout_s`, 60 s).
+LONG_CALL_MAX_OUTPUT_TOKENS = 4096
+LONG_CALL_THINKING_BUDGET_TOKENS = 1024
+LONG_CALL_TIMEOUT_S = 150.0
+
+
+def long_sequential_calls(max_revision_rounds: int) -> int:
+    """Of `sequential_model_calls`, those that may run at `LONG_CALL_TIMEOUT_S` in the worst case
+    (a regulated run): A3's fan-out slot, and the claim extraction of every draft. The brief check
+    is always Standard (`orchestrator/adapters.brief_checker`), so it is not one."""
+    return 1 + (1 + max_revision_rounds)
+
+
+def sequential_timeout_s(max_revision_rounds: int, default_timeout_s: float) -> float:
+    """The longest the sequential model calls of one run can take, each at its own timeout. With
+    2 rounds: 4 long calls x 150 s + 7 x 60 s = 1020 s (Amendment 7)."""
+    long = long_sequential_calls(max_revision_rounds)
+    rest = sequential_model_calls(max_revision_rounds) - long
+    return long * max(LONG_CALL_TIMEOUT_S, default_timeout_s) + rest * default_timeout_s

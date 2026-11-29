@@ -292,10 +292,11 @@ async def test_a_429_is_still_the_rate_limit_path_not_the_breaker() -> None:
 # ── Classification: the fifth kind ────────────────────────────────────────────────────────────
 
 
-def test_the_invalidating_kinds_are_the_four_fixed_plus_the_two_amendments() -> None:
-    """The four fixed on 2026-10-17, then `provider_unavailable` (Amendment 1, 5 November) and
-    `schema_exhausted` (Amendment 4, 11 November). Each keeps its own name, so a report never loses
-    WHICH kind ended a run by their being grouped."""
+def test_the_invalidating_kinds_are_the_four_fixed_plus_the_amendments() -> None:
+    """The four fixed on 2026-10-17, then `provider_unavailable` (Amendment 1, 5 November),
+    `schema_exhausted` (Amendment 4, 11 November), and `client_timeout` and the ruling-only
+    `instrument_defect` (Amendment 7, 29 November). Each keeps its own name, so a report never
+    loses WHICH kind ended a run by their being grouped."""
     assert INFRASTRUCTURE_FAILURES == (
         "rate_limited",
         "quota_exhausted",
@@ -303,6 +304,8 @@ def test_the_invalidating_kinds_are_the_four_fixed_plus_the_two_amendments() -> 
         "process_crash",
         "provider_unavailable",
         "schema_exhausted",
+        "client_timeout",
+        "instrument_defect",
     )
 
 

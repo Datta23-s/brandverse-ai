@@ -36,18 +36,24 @@ class Attempt:
     infrastructure_failure: str | None  # None: the attempt ended without infrastructure failure
 
 
-def next_action(attempts: Sequence[Attempt]) -> Action:
+def next_action(attempts: Sequence[Attempt], extra_attempts: int = 0) -> Action:
     """What the harness does with a campaign's attempts so far.
 
     `accept`: some attempt ended without infrastructure failure; the first is the primary result.
     `rerun`: every attempt so far failed on infrastructure and the cap is not reached.
-    `escalate`: the original and both re-runs failed on infrastructure: it comes to the owner."""
+    `escalate`: the original and both re-runs failed on infrastructure: it comes to the owner.
+
+    `extra_attempts` is an OWNER's allowance for one item beyond the cap, recorded in the checkpoint
+    (Amendment 7: one for R19 Baseline B). It is never inferred, and it only ever widens the cap
+    of the item it names; exhausting it escalates again."""
     if not attempts:
         raise ValueError("a campaign with no attempt has nothing to decide")
+    if extra_attempts < 0:
+        raise ValueError("an allowance cannot be negative")
     if any(a.infrastructure_failure is None for a in attempts):
         return "accept"
     reruns_done = len(attempts) - 1
-    return "rerun" if reruns_done < MAX_RERUNS else "escalate"
+    return "rerun" if reruns_done < MAX_RERUNS + extra_attempts else "escalate"
 
 
 def primary(attempts: Sequence[Attempt]) -> Attempt | None:

@@ -26,6 +26,7 @@ from litellm.exceptions import (  # noqa: E402
     InternalServerError,
     RateLimitError,
     ServiceUnavailableError,
+    Timeout,
 )
 
 __all__ = [
@@ -34,5 +35,6 @@ __all__ = [
     "InternalServerError",
     "RateLimitError",
     "ServiceUnavailableError",
+    "Timeout",
     "acompletion",
 ]

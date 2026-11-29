@@ -100,7 +100,7 @@ def worker_env(url: str, budget: Path) -> dict[str, str]:
         "LLM_STRONG_TIER_ORG_ID": "",
         "EVALUATION_BUDGET_PATH": str(budget),
         "PYTHONUNBUFFERED": "1",
-        "WORKER_JOB_TIMEOUT_S": "1800",
+        "WORKER_JOB_TIMEOUT_S": "1920",  # Amendment 7: 900 + 4 x 150 + 7 x 60
         "RESEARCH_STEP_TIMEOUT_S": "900",
     }
 

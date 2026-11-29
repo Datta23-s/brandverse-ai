@@ -39,9 +39,11 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
+import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.errors import (
+    ClientTimeout,
     LLMCallFailed,
     LLMRateLimited,
     ProviderCircuitOpen,
@@ -81,6 +83,53 @@ class _Attempt:
     cost_usd: float
     latency_ms: int
     wait_ms: int
+    # AMENDMENT 7: how the provider says the answer ended (`stop`, `length`, ...) and the reasoning
+    # tokens it reports, both as given, None when the provider does not say.
+    finish_reason: str | None = None
+    reasoning_tokens: int | None = None
+
+
+# The ledger keeps an error's text (Amendment 7), never a secret: a Gemini error can quote the
+# request URL, which carries the API key as `key=`. Redacted BEFORE it is stored, and bounded.
+ERROR_TEXT_MAX_CHARS = 1000
+# Order matters: `Bearer <token>` first, or the header pattern below takes the word "Bearer" as the
+# value and leaves the token in place (caught by tests/test_amendment7.py).
+_SECRET_PATTERNS = (
+    re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]+", re.IGNORECASE),
+    re.compile(r"([?&]key=)[^&\s\"']+", re.IGNORECASE),
+    re.compile(
+        r"((?:api[_-]?key|x-goog-api-key|authorization)[\"']?\s*[:=]\s*[\"']?)[^\s\"',}]+",
+        re.IGNORECASE,
+    ),
+    re.compile(r"()AIza[0-9A-Za-z_\-]{20,}"),
+    re.compile(r"()sk-[A-Za-z0-9_\-]{12,}"),
+)
+
+
+def redact_error_text(error: BaseException, *, secret: str | None = None) -> str:
+    """`Type: message` with every key-shaped value replaced by `[REDACTED]`, at most
+    ERROR_TEXT_MAX_CHARS. The gateway's own key is removed by value as well as by shape."""
+    text = f"{type(error).__name__}: {error}"
+    if secret:
+        text = text.replace(secret, "[REDACTED]")
+    for pattern in _SECRET_PATTERNS:
+        text = pattern.sub(lambda m: m.group(1) + "[REDACTED]", text)
+    text = " ".join(text.split())
+    return text[:ERROR_TEXT_MAX_CHARS]
+
+
+def is_client_timeout(error: BaseException) -> bool:
+    """The gateway's own HTTP timeout ended the call (Amendment 7): LiteLLM's `Timeout`, an httpx
+    timeout, or a bare `TimeoutError`, anywhere in the cause chain of what the provider call raised.
+    Checked only around the provider call itself, where nothing else can time out."""
+    seen: list[BaseException] = []
+    current: BaseException | None = error
+    while current is not None and current not in seen:
+        if isinstance(current, _litellm.Timeout | httpx.TimeoutException | TimeoutError):
+            return True
+        seen.append(current)
+        current = current.__cause__ or current.__context__
+    return False
 
 
 def estimate_tokens(messages: list[dict[str, str]]) -> int:
@@ -255,8 +304,14 @@ class LLMGateway:
         ctx: CallContext,
         route_reason: str,
         max_output_tokens: int = 1024,
+        timeout_s: float | None = None,
+        thinking_budget_tokens: int | None = None,
     ) -> M:
         """One request: the call, its provider-unavailable retries, and at most one repair.
+
+        `timeout_s` overrides the gateway's default HTTP timeout for this request, and
+        `thinking_budget_tokens` passes an explicit thinking budget; both are for the long call
+        sites of Amendment 7 only (`app/core/call_budget.py`), and the repair inherits them.
 
         SEQUENCE RULE (owner, 2026-11-06; evaluation-plan.md Amendment 2): if ANY attempt in this
         sequence was an infrastructure failure, a sequence that ENDS in failure is classified as
@@ -272,6 +327,8 @@ class LLMGateway:
                 ctx=ctx,
                 route_reason=route_reason,
                 max_output_tokens=max_output_tokens,
+                timeout_s=timeout_s,
+                thinking_budget_tokens=thinking_budget_tokens,
                 seen=seen,
             )
         except BaseException as e:
@@ -288,6 +345,8 @@ class LLMGateway:
         ctx: CallContext,
         route_reason: str,
         max_output_tokens: int,
+        timeout_s: float | None,
+        thinking_budget_tokens: int | None,
         seen: list[str],
     ) -> M:
         messages = [{"role": "system", "content": prompt.system}] if prompt.system else []
@@ -302,6 +361,8 @@ class LLMGateway:
             max_output_tokens,
             prompt.temperature,
             seen,
+            timeout_s=timeout_s,
+            thinking_budget_tokens=thinking_budget_tokens,
         )
         parsed, errors = _parse(schema, first.content)
         await self._finish(first, "ok" if parsed is not None else "invalid_output")
@@ -327,6 +388,8 @@ class LLMGateway:
             max_output_tokens,
             prompt.temperature,  # the repair of a temperature-0 call is a temperature-0 call
             seen,
+            timeout_s=timeout_s,
+            thinking_budget_tokens=thinking_budget_tokens,
         )
         parsed, errors = _parse(schema, second.content)
         await self._finish(second, "ok" if parsed is not None else "invalid_output")
@@ -347,6 +410,8 @@ class LLMGateway:
             cost_usd=attempt.cost_usd,
             latency_ms=attempt.latency_ms,
             rate_limit_wait_ms=attempt.wait_ms,
+            finish_reason=attempt.finish_reason,
+            reasoning_tokens=attempt.reasoning_tokens,
         )
 
     async def _strong_tier_refusal(self, model_id: str, rpd: int, ctx: CallContext) -> str | None:
@@ -381,8 +446,17 @@ class LLMGateway:
         max_output_tokens: int,
         temperature: float | None = None,
         seen: list[str] | None = None,
+        *,
+        timeout_s: float | None = None,
+        thinking_budget_tokens: int | None = None,
     ) -> _Attempt:
         model = self._registry.model(tier)
+        call_timeout_s = self._timeout_s if timeout_s is None else timeout_s
+        thinking = (
+            {}
+            if thinking_budget_tokens is None
+            else {"thinking": {"type": "enabled", "budget_tokens": thinking_budget_tokens}}
+        )
         if tier is Tier.STRONG:
             refusal = await self._strong_tier_refusal(model.id, model.rate_limits.rpd, ctx)
             if refusal is not None:
@@ -426,13 +500,15 @@ class LLMGateway:
                         # (app/llm/schema.py). The reply is still validated against `schema`.
                         response_format=response_format(schema),
                         max_tokens=max_output_tokens,
-                        timeout=self._timeout_s,
+                        timeout=call_timeout_s,
                         api_key=self._api_key,
                         # No hidden retries: LiteLLM's and the HTTP client's are both off.
                         num_retries=0,
                         max_retries=0,
                         # Only when the locked prompt sets one; otherwise the provider's default.
                         **({} if temperature is None else {"temperature": temperature}),
+                        # Only on Amendment 7's long call sites.
+                        **thinking,
                     )
                     return response, int((self._clock() - started) * 1000)
                 except _litellm.RateLimitError as e:
@@ -448,6 +524,7 @@ class LLMGateway:
                             cost_usd=None,
                             latency_ms=None,
                             rate_limit_wait_ms=int(waited_s * 1000),
+                            error_text=redact_error_text(e, secret=self._api_key),
                         )
                         raise LLMRateLimited(
                             f"{model.id}: still rate-limited after {rate_limit_waits} waits "
@@ -485,6 +562,7 @@ class LLMGateway:
                             cost_usd=None,
                             latency_ms=None,
                             rate_limit_wait_ms=int(waited_s * 1000),
+                            error_text=redact_error_text(e, secret=self._api_key),
                         )
                     )
                     unavailable_attempts += 1
@@ -517,6 +595,28 @@ class LLMGateway:
                     self._raise_if_open(ctx)  # another call may have opened it while we waited
                     call_id = await admit()
                     continue
+                # AMENDMENT 7: the gateway's own HTTP timeout is `client_timeout`, never `error`
+                # (which the classifier used to read as `network_error`). Not retried.
+                if isinstance(e, Exception) and is_client_timeout(e):
+                    await asyncio.shield(
+                        self._ledger.finish(
+                            call_id,
+                            outcome="client_timeout",
+                            input_tokens=None,
+                            output_tokens=None,
+                            cost_usd=None,
+                            latency_ms=None,
+                            rate_limit_wait_ms=int(waited_s * 1000),
+                            error_text=redact_error_text(e, secret=self._api_key),
+                        )
+                    )
+                    log.warning(
+                        "LLM call timed out (client)",
+                        extra={"model": model.id, "call_id": call_id, "timeout_s": call_timeout_s},
+                    )
+                    raise ClientTimeout(
+                        f"{model.id}: no answer within the client timeout of {call_timeout_s:.0f} s"
+                    ) from e
                 # Any other failure, cancellation included: complete the row, then propagate.
                 await asyncio.shield(
                     self._ledger.finish(
@@ -527,6 +627,7 @@ class LLMGateway:
                         cost_usd=None,
                         latency_ms=None,
                         rate_limit_wait_ms=int(waited_s * 1000),
+                        error_text=redact_error_text(e, secret=self._api_key),
                     )
                 )
                 if isinstance(e, Exception):
@@ -547,7 +648,28 @@ class LLMGateway:
             cost_usd=model.cost_usd(input_tokens, output_tokens, self._today()),
             latency_ms=latency_ms,
             wait_ms=int(waited_s * 1000),
+            finish_reason=_finish_reason_of(response),
+            reasoning_tokens=_reasoning_tokens_of(usage),
         )
+
+
+def _finish_reason_of(response: Any) -> str | None:
+    """Why the provider says the answer ended, as LiteLLM normalises it (`stop`, `length`, ...),
+    bounded to what the ledger column accepts; None when it does not say."""
+    try:
+        reason = response.choices[0].finish_reason
+    except (AttributeError, IndexError):
+        return None
+    return str(reason)[:64] if reason is not None else None
+
+
+def _reasoning_tokens_of(usage: Any) -> int | None:
+    """The reasoning ("thinking") tokens the provider reports, or None when it reports none."""
+    details = getattr(usage, "completion_tokens_details", None)
+    value = getattr(details, "reasoning_tokens", None)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
 
 
 def _content_of(response: Any) -> str:

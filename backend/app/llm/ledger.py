@@ -55,7 +55,9 @@ log = logging.getLogger(__name__)
 # Advisory-lock keys: hashtextextended('llm:run:<id>') and ('llm:model:<id>'), taken in that order.
 _LOCK_SQL = "select pg_advisory_xact_lock(hashtextextended(%s, 0))"
 
-Outcome = Literal["ok", "invalid_output", "error", "rate_limited", "provider_unavailable"]
+Outcome = Literal[
+    "ok", "invalid_output", "error", "rate_limited", "provider_unavailable", "client_timeout"
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -346,11 +348,18 @@ class CallLedger:
         cost_usd: float | None,
         latency_ms: int | None,
         rate_limit_wait_ms: int,
+        finish_reason: str | None = None,
+        reasoning_tokens: int | None = None,
+        error_text: str | None = None,
     ) -> None:
+        """Close a pending row. AMENDMENT 7 (migration 0049): how the call ended is recorded with
+        it, the finish reason and reasoning tokens as the provider reports them, and a failure's
+        text already redacted by the gateway (`gateway.redact_error_text`)."""
         async with self._pool.connection() as conn, conn.transaction():
             cur = await conn.execute(
                 "update public.llm_calls set outcome = %s, input_tokens = %s, output_tokens = %s, "
-                "cost_usd = %s, latency_ms = %s, rate_limit_wait_ms = %s, finished_at = now() "
+                "cost_usd = %s, latency_ms = %s, rate_limit_wait_ms = %s, finish_reason = %s, "
+                "reasoning_tokens = %s, error_text = %s, finished_at = now() "
                 "where id = %s and outcome = 'pending'",
                 (
                     outcome,
@@ -359,6 +368,9 @@ class CallLedger:
                     cost_usd,
                     latency_ms,
                     rate_limit_wait_ms,
+                    finish_reason,
+                    reasoning_tokens,
+                    error_text,
                     call_id,
                 ),
             )
@@ -388,6 +400,7 @@ class ModelDay:
     error: int
     rate_limited: int
     provider_unavailable: int
+    client_timeout: int
     pending: int
     abandoned: int
     refused: int
@@ -404,6 +417,7 @@ class ModelDay:
             + self.error
             + self.rate_limited
             + self.provider_unavailable
+            + self.client_timeout
             + self.pending
         )
 
@@ -419,6 +433,7 @@ select model, tier,
   count(*) filter (where outcome = 'error'),
   count(*) filter (where outcome = 'rate_limited'),
   count(*) filter (where outcome = 'provider_unavailable'),
+  count(*) filter (where outcome = 'client_timeout'),
   count(*) filter (where outcome = 'pending'
                    and created_at > now() - %(expiry)s * interval '1 second'),
   count(*) filter (where outcome = 'pending'
