@@ -33,3 +33,6 @@ next-env.d.ts
 playwright-report/
 test-results/
 blob-report/
+
+# Local database volume archives (binary, never committed)
+/backups/
