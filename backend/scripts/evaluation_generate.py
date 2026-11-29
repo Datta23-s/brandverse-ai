@@ -209,9 +209,30 @@ where model = %(model)s
 _STRONG_SPENT_SQL = """
 select count(*) from public.llm_calls where tier = 'strong' and outcome <> 'refused'
 """
+_OUT_OF_DB_TODAY_SQL = """
+select count(*) from unnest(%(at)s::timestamptz[]) as t(at)
+where t.at >= date_trunc('day', now() at time zone %(zone)s) at time zone %(zone)s
+"""
 _NEXT_RESET_SQL = """
 select (date_trunc('day', now() at time zone %(zone)s) + interval '1 day') at time zone %(zone)s
 """
+
+
+def spent_in_db(url: str) -> int:
+    with psycopg.connect(url, autocommit=True) as c:
+        row = c.execute(_STRONG_SPENT_SQL).fetchone()
+    return int(row[0]) if row else 0
+
+
+def print_envelope_status() -> int:
+    """`--envelope-status`: the envelope as the guard counts it, read-only, no model call."""
+    from app.evaluation.strong_tier import envelope_status, out_of_db_strong_calls
+
+    database = evaluation_database()
+    url = target_url(database)
+    verify_target(url, database)
+    print(envelope_status(spent_in_db=spent_in_db(url), out_of_db=len(out_of_db_strong_calls())))
+    return 0
 
 
 def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
@@ -221,7 +242,11 @@ def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
     definition of a counted call (not refused), so the pre-flight and the admission refusal cannot
     disagree about what is used."""
     from app.core.config import get_settings
-    from app.evaluation.strong_tier import strong_guard, worst_case_strong_calls_per_run
+    from app.evaluation.strong_tier import (
+        out_of_db_strong_calls,
+        strong_guard,
+        worst_case_strong_calls_per_run,
+    )
     from app.evaluation.test_set import plan_requests
     from app.llm.ledger import reset_zone
     from app.llm.registry import Tier, registry_from
@@ -233,15 +258,20 @@ def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
     regulated = {rid for rid, req in plan_requests().items() if req.regulated}
 
     async def made_today() -> int:
+        """The model's requests since the reset: this database's, plus the evaluation's strong
+        calls logged elsewhere (out_of_db_strong_calls) that fall in the same day, because the
+        provider's quota counts them whichever database logged them."""
         with psycopg.connect(url, autocommit=True) as c:
             row = c.execute(_STRONG_TODAY_SQL, {"model": model.id, "zone": zone}).fetchone()
-        return int(row[0]) if row else 0
+            out = c.execute(
+                _OUT_OF_DB_TODAY_SQL, {"at": out_of_db_strong_calls(), "zone": zone}
+            ).fetchone()
+        return (int(row[0]) if row else 0) + (int(out[0]) if out else 0)
 
     async def spent_in_evaluation() -> int:
-        """Amendment 7's envelope: every strong-tier row of THIS database that was not refused."""
-        with psycopg.connect(url, autocommit=True) as c:
-            row = c.execute(_STRONG_SPENT_SQL).fetchone()
-        return int(row[0]) if row else 0
+        """Amendment 7's envelope: every strong-tier row of THIS database that was not refused,
+        plus the strong calls the evaluation made outside it (corrections.jsonl, seq 5 onward)."""
+        return spent_in_db(url) + len(out_of_db_strong_calls())
 
     def resets_at() -> datetime:
         with psycopg.connect(url, autocommit=True) as c:
@@ -527,7 +557,14 @@ def main() -> int:
         action="store_false",
         help="do NOT stop at the first infrastructure invalidation (the owner's rule says stop)",
     )
+    p.add_argument(
+        "--envelope-status",
+        action="store_true",
+        help="print the strong-tier envelope as the guard counts it, run nothing",
+    )
     args = p.parse_args()
+    if args.envelope_status:
+        return print_envelope_status()
     started = time.monotonic()
     try:
         return asyncio.run(drive(args), loop_factory=asyncio.SelectorEventLoop)

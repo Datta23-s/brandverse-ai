@@ -46,10 +46,10 @@ from app.core.call_budget import LONG_CALL_MAX_OUTPUT_TOKENS
 from app.core.claim_classifier import CLAIM_EXTRACT, classifier_tier, extract_statements
 from app.core.config import get_settings
 from app.core.truth import ProductTruth, load_product_truth
-from app.evaluation.strong_tier import STRONG_ENVELOPE_CALLS
+from app.evaluation.strong_tier import STRONG_ENVELOPE_CALLS, out_of_db_strong_calls
 from app.llm.evaluation_budget import load_evaluation_budget
 from app.llm.gateway import LLMGateway
-from app.llm.ledger import CallContext, CallLedger
+from app.llm.ledger import CallContext, CallLedger, reset_zone
 from app.llm.prompts import library_from
 from app.llm.registry import Tier, registry_from
 from app.orchestrator.checkpoint import open_checkpointer
@@ -97,11 +97,15 @@ async def read_inputs() -> dict[str, Any]:
 
 
 def preflight(made_here: int) -> dict[str, Any]:
-    """The envelope and today's strong quota, read from the evaluation database; refuses if either
-    has no room for this test's one strong call."""
+    """The envelope and today's strong quota, counted as the driver's guard counts them: the
+    evaluation database's rows PLUS the evaluation's strong calls logged outside it (earlier smoke
+    tests, read from their committed records through corrections.jsonl). Refuses if either has no
+    room for this test's one strong call."""
     settings = get_settings()
-    model = registry_from(settings.models_config_path).model(Tier.STRONG)
-    zone = "America/Los_Angeles"
+    registry = registry_from(settings.models_config_path)
+    model = registry.model(Tier.STRONG)
+    zone = reset_zone(registry)
+    outside = out_of_db_strong_calls()
     with psycopg.connect(f"{SERVER}/{EVALUATION_DB}{READ_ONLY}") as c:
         row = c.execute(
             "select count(*) filter (where true), count(*) filter (where created_at >= "
@@ -109,11 +113,22 @@ def preflight(made_here: int) -> dict[str, Any]:
             "from public.llm_calls where tier = 'strong' and outcome <> 'refused'",
             {"z": zone},
         ).fetchone()
-    spent, today = (int(row[0]), int(row[1])) if row else (0, 0)
+        out_row = c.execute(
+            "select count(*) from unnest(%(at)s::timestamptz[]) as t(at) where t.at >= "
+            "date_trunc('day', now() at time zone %(z)s) at time zone %(z)s",
+            {"at": outside, "z": zone},
+        ).fetchone()
+    in_db, in_db_today = (int(row[0]), int(row[1])) if row else (0, 0)
+    out_today = int(out_row[0]) if out_row else 0
+    spent = in_db + len(outside)
+    today = in_db_today + out_today
     state = {
         "envelope": STRONG_ENVELOPE_CALLS,
+        "envelope_spent_in_evaluation_db": in_db,
+        "envelope_spent_outside_db": len(outside),
         "envelope_spent_before": spent,
-        "strong_today_in_evaluation_db": today,
+        "strong_today_in_evaluation_db": in_db_today,
+        "strong_today_outside_db": out_today,
         "strong_today_in_throwaway": made_here,
         "strong_rpd": model.rate_limits.rpd,
     }
