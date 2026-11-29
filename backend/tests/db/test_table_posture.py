@@ -258,6 +258,8 @@ LLM_CALLS_COLUMNS = {
     "prompt_id", "prompt_version",
     # 0035: which graph execution made the call
     "step", "revision_round", "execution_id",
+    # 0049 (Amendment 7): how the call ended; written only by the backend's gateway
+    "finish_reason", "reasoning_tokens", "error_text",
 }  # fmt: skip
 
 
