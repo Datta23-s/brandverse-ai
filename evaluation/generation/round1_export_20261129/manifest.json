@@ -1,0 +1,26 @@
+{
+ "what": "Read-only export of round 1's runs and llm_calls (9 to 11 Nov 2026), the only copy outside the bv-pgtest volume. Data files are written by the export script; this manifest was written by hand from its printed summary. Encoding: ASCII JSON, non-ASCII characters as \\u escapes (Memory.md section 5 forbids raw accented characters in evaluation text); each row decodes identical to the database row.",
+ "source": {
+  "container_volume": "ee39e513935a78c0ab5eaf6527312a2a9b8c402565c2bd4e923b182a9645c9d8",
+  "database": "brandverse_evaluation",
+  "server_last_up": "2026-11-11T11:28:51Z",
+  "read_only": true,
+  "how": "temporary pgvector/pgvector:pg17 container on 127.0.0.1:56543 mounting bv-pgtest's volume, server-wide default_transaction_read_only=on; Postgres crash recovery replayed WAL (redo 0/96BC9758 to 0/96BC9860) before the export",
+  "volume_archive": "backups/bv-pgtest-volume-2026-11-29.tgz (not in git), sha256 149a972d5ddfe7e6be05590100eed0faf553cad02394e8ab520727ca0ccd9d4c",
+  "exported_at": "2026-11-29T14:47:32.857076+00:00"
+ },
+ "tables": {
+  "runs": {
+   "file": "runs.jsonl",
+   "rows": 9,
+   "order": "created_at, id",
+   "sha256": "65a1b5df7c0eb305b70500ac52fa3563909740e78c42dc27278c91f053a2b7a7"
+  },
+  "llm_calls": {
+   "file": "llm_calls.jsonl",
+   "rows": 62,
+   "order": "id",
+   "sha256": "ebb8d88d09a2822fc0f67b0489c2e99ef5a0a561a9de16457010affdde823472"
+  }
+ }
+}
