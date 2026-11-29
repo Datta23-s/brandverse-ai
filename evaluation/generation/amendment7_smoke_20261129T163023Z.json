@@ -1,0 +1,94 @@
+{
+  "what": "Amendment 7 item 8: 2-call smoke test",
+  "at": "20261129T163023Z",
+  "database": "brandverse_smoke_a7",
+  "preflight": {
+    "envelope": 54,
+    "envelope_spent_before": 11,
+    "strong_today_in_evaluation_db": 0,
+    "strong_today_in_throwaway": 0,
+    "strong_rpd": 20
+  },
+  "prompts": {
+    "extraction": [
+      "claim_extract",
+      "v3"
+    ],
+    "a3": [
+      "a3_personas",
+      "v1"
+    ]
+  },
+  "inputs_sha256": {
+    "extraction_copy": "574bc61d8cccdff45186693343d05f56b76ffbfdf31897dd752dd7475e8f90d3",
+    "a3_state": "00a44381a2a65f98d6d918c989b87992a14e1f56399369733abceed29ae8408c"
+  },
+  "calls": [
+    {
+      "call": "strong_claim_extraction",
+      "pass": false,
+      "why": "outcome invalid_output, finish_reason length, output 4082 (cap 4096), reasoning 3929",
+      "raised": "BudgetExceeded: refused: run has made 1 of 1 LLM calls (Rules.md C3)",
+      "ledger": [
+        {
+          "model": "gemini-3.8-flash",
+          "tier": "strong",
+          "agent_id": "A7",
+          "prompt_id": "claim_extract",
+          "prompt_version": "v3",
+          "outcome": "invalid_output",
+          "finish_reason": "length",
+          "input_tokens": 850,
+          "output_tokens": 4082,
+          "reasoning_tokens": 3929,
+          "latency_ms": 120563,
+          "error_text": null,
+          "created_at": "2026-11-29 16:30:24.152558+00:00"
+        },
+        {
+          "model": "gemini-3.8-flash",
+          "tier": "strong",
+          "agent_id": "A7",
+          "prompt_id": "structured_repair",
+          "prompt_version": "v1",
+          "outcome": "refused",
+          "finish_reason": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "latency_ms": null,
+          "error_text": null,
+          "created_at": "2026-11-29 16:32:24.766500+00:00"
+        }
+      ]
+    },
+    {
+      "call": "a3_personas",
+      "pass": true,
+      "why": "outcome ok, finish_reason stop, output 123 (cap 4096), reasoning None",
+      "raised": null,
+      "ledger": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "tier": "standard",
+          "agent_id": "A3",
+          "prompt_id": "a3_personas",
+          "prompt_version": "v1",
+          "outcome": "ok",
+          "finish_reason": "stop",
+          "input_tokens": 605,
+          "output_tokens": 123,
+          "reasoning_tokens": null,
+          "latency_ms": 1516,
+          "error_text": null,
+          "created_at": "2026-11-29 16:32:24.889192+00:00"
+        }
+      ]
+    }
+  ],
+  "provider_calls_made": 2,
+  "strong_calls_made": 1,
+  "envelope_spent_after": 12,
+  "real_budget_file_unchanged": true,
+  "verdict": "FAIL"
+}

@@ -42,6 +42,7 @@ files = [
   "scripts/phase7_stage2.py",
   "scripts/phase7_decomposition.py",
   "scripts/evaluation_dry_run.py",
+  "scripts/amendment7_smoke.py",
   "scripts/freeze_rating_amendment.py",
   "scripts/phase7_count_predictions.py",
   "scripts/chunk_f_first_campaign.py",
