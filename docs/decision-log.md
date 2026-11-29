@@ -1177,6 +1177,13 @@ Record: `evaluation/dry_run/dryrun_20261107T101025Z.json`. Same throwaway (`bran
 
 **Corrections the assistant made to its own draft, before registration.** The draft re-ran R13's Proposed item, which was already complete; it set the long timeout by tier, which would have turned A3's truncations (a Standard-tier call) into timeouts; it assumed the thinking budget was supported, which only a call can show; and its research-step arithmetic counted three long calls instead of four. Two readings are the assistant's and are flagged as such: `client_timeout` invalidates (as `network_error` did before, so no run's fate changes), and the envelope is enforced as headroom for the next run's worst case, the same way the daily-quota guard works, so the driver may stop before 54 is literally reached.
 
+### 2.65 Amendment 7a (29 November 2026): the thinking budget was never sent; thinking level "low" instead
+**What was found.** Amendment 7's smoke test (item 8) failed on the strong-tier claim extraction: finish reason `length`, 4082 output tokens, **3929 reasoning**, 120.6 s; A3 passed (`stop`, 123). Reading LiteLLM 1.105.1 with no further call: for Gemini 3 and newer, `_map_thinking_param` drops `budget_tokens` and sets only `includeThoughts`, so the registered budget of 1024 never reached the provider. The decision-log entry for Amendment 7 (2.64) had flagged that the budget's support "only a call can show"; the call showed it was not supported through this path. Round 1's truncations at 2034 tokens were very likely reasoning too, though round 1's ledger kept no reasoning tokens to prove it.
+
+**OWNER'S RULING: Amendment 7a** (full text in `docs/evaluation-plan.md`): thinking level `low` through LiteLLM's supported parameter, on the same two call sites; not a budget sent to the provider directly. Cap 4096 and timeout 150 s unchanged.
+
+**The envelope gap, closed before registration (owner's order).** The smoke test's strong call was logged in a throwaway database, which the driver's envelope guard does not read: it would have counted 11 where 12 were spent. The guard now also counts the strong calls recorded in `corrections.jsonl` entries of kind `envelope_spend_outside_evaluation_db`, read from each entry's committed record, and reports **12 of 54, 42 remaining** (`scripts/evaluation_generate.py --envelope-status`). The envelope had no tests until this change.
+
 ### 2.19 Who approves the ten campaigns for 8 November
 The owner's instruction was to "approve them yourself first and record how many you revised". **The approver is a human (`Rules.md` T6;
 `approvals.approver_id` is a member holding the approver role): an AI cannot approve a campaign**, and a revise count produced by an AI reading would not be the human approver's

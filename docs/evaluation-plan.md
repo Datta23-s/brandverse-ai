@@ -182,6 +182,18 @@ infrastructure failure has no primary result and is reported as such, never drop
 
 **Not changed.** Amendments 2, 4 and 6 are unchanged, and every past classification stands.
 
+#### Amendment 7a (2026-11-29): Amendment 7 item 1's thinking budget becomes a thinking level, "low"
+
+*Pre-registration amendment, dated 29 November 2026, by the project owner, after Amendment 7's smoke test and before any run under Amendment 7. Append-only: Amendment 7's text above is not edited; this item supersedes one clause of it.*
+
+**What the smoke test showed** (`evaluation/generation/amendment7_smoke_20261129T163023Z.json`, item 8). The strong-tier claim extraction, replaying `10659afa`'s last draft, ended with finish reason **`length`** at **4082** output tokens of the 4096 cap, **3929** of them reasoning tokens, after 120.6 s. A3 ended with `stop` at 123 tokens. **The cause is in the instrument, not the copy:** LiteLLM 1.105.1 (`VertexGeminiConfig._map_thinking_param`) does not pass `budget_tokens` to Gemini 3 or newer models; for them it sets only `includeThoughts`, so the registered budget of 1024 never reached the provider and the model reasoned at its default level. Both tiers' models are Gemini 3 or newer (`config/models.yaml`).
+
+**The amendment.** In Amendment 7 item 1, *"an explicit thinking budget of 1024 tokens"* is replaced by **"thinking level `low`, set through LiteLLM's supported parameter (`reasoning_effort="low"`, which LiteLLM maps to Gemini's `thinkingLevel`)"**, on the same two call sites (strong-tier claim extraction and A3) and no other. The reasoning tokens the provider reports are still recorded per call. **Not** a budget sent to the provider directly: the owner ruled against bypassing LiteLLM's mapping.
+
+**Unchanged.** The cap stays **4096**; the timeout on the two call sites stays **150 s** and every other call stays at 60 s; `WORKER_JOB_TIMEOUT_S` stays 1920; items 2 to 8 of Amendment 7 stand as registered. The smoke test's strong call counts against the 54-call envelope (`corrections.jsonl` seq 5; the guard counts it, 42 remaining at registration).
+
+**The retest before round 1 resumes.** The strong-tier claim extraction only (A3 passed), the same replay, one attempt (envelope 13 of 54). It passes only if it ends with finish reason **`stop`**, under **4096** output tokens and under **150 s**; output tokens, reasoning tokens and duration are reported. Round 1 does not resume, and `10659afa`'s rows are not touched, until the owner confirms.
+
 #### Registration 2 of the run order (2026-11-09): the evaluation is 8 brands x 3 campaigns; B09 and B10 are excluded
 
 *A new dated registration, not an edit. Registration 1 (5 November, 10 brands, 30 requests, 90 runs) is superseded in the open: its figures, brand order and order-line hash stay in `evaluation/run_order.yaml` beside the new ones.*
