@@ -1,7 +1,7 @@
 """Amendment 7 (owner, 2026-11-29; docs/evaluation-plan.md), the parts that need no database.
 
-The long call sites get 4096 tokens, a 1024-token thinking budget and a 150 s timeout, and no other
-call site does; the gateway records how every call ended; the gateway's own timeout is
+The long call sites get 4096 tokens, thinking level "low" (Amendment 7a) and a 150 s timeout, and
+no other call site does; the gateway records how every call ended; the gateway's own timeout is
 `client_timeout`, never `network_error`; an error's text never carries a key; and an invalidation's
 message is derived from its kind, for every kind, so the two cannot disagree again (the 7d2bf797
 message named the provider for a `schema_exhausted` run).
@@ -15,7 +15,7 @@ import pytest
 
 from app.core.call_budget import (
     LONG_CALL_MAX_OUTPUT_TOKENS,
-    LONG_CALL_THINKING_BUDGET_TOKENS,
+    LONG_CALL_REASONING_EFFORT,
     LONG_CALL_TIMEOUT_S,
 )
 from app.core.claim_classifier import STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS, extraction_limits
@@ -60,25 +60,56 @@ async def long_call(gw: Any) -> Verdict:
         route_reason="test",
         max_output_tokens=LONG_CALL_MAX_OUTPUT_TOKENS,
         timeout_s=LONG_CALL_TIMEOUT_S,
-        thinking_budget_tokens=LONG_CALL_THINKING_BUDGET_TOKENS,
+        reasoning_effort=LONG_CALL_REASONING_EFFORT,
     )
 
 
-# ── 1 and 2: the cap, the thinking budget and the timeout, on two call sites only ──────────────
+# ── 1 and 2: the cap, the thinking level and the timeout, on two call sites only ───────────────
 
 
 def test_the_strong_extraction_is_a_long_call_site_and_the_standard_one_is_not() -> None:
     strong, standard = extraction_limits(Tier.STRONG), extraction_limits(Tier.STANDARD)
-    assert (strong.max_output_tokens, strong.timeout_s, strong.thinking_budget_tokens) == (
-        4096, 150.0, 1024,
+    assert (strong.max_output_tokens, strong.timeout_s, strong.reasoning_effort) == (
+        4096, 150.0, "low",
     )  # fmt: skip
-    assert (standard.max_output_tokens, standard.timeout_s, standard.thinking_budget_tokens) == (
+    assert (standard.max_output_tokens, standard.timeout_s, standard.reasoning_effort) == (
         STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS, None, None,
     )  # fmt: skip
     assert STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS == 2048
 
 
-async def test_a_default_call_sends_the_gateways_timeout_and_no_thinking_budget() -> None:
+@pytest.mark.parametrize("tier", [Tier.STRONG, Tier.STANDARD])
+def test_litellm_sends_thinking_level_low_to_the_real_models(tier: Tier) -> None:
+    """AMENDMENT 7a. LiteLLM's OWN parameter mapping, for the registered model ids of both long
+    call sites' tiers, offline: `reasoning_effort="low"` reaches Gemini as `thinkingLevel: low`.
+    The second half is the defect that Amendment 7's smoke test found by spending a strong call:
+    a `thinking.budget_tokens` is DROPPED for these models, so a budget can never be what bounds
+    them. If a LiteLLM upgrade changes either mapping, this fails before any call is spent."""
+    from litellm.llms.vertex_ai.gemini.vertex_and_google_ai_studio_gemini import (
+        VertexGeminiConfig,
+    )
+
+    from app.core.config import get_settings
+    from app.llm.registry import registry_from
+
+    model = registry_from(get_settings().models_config_path).model(tier).id
+    sent = VertexGeminiConfig().map_openai_params(
+        non_default_params={"reasoning_effort": LONG_CALL_REASONING_EFFORT},
+        optional_params={},
+        model=model,
+        drop_params=False,
+    )
+    assert sent["thinkingConfig"]["thinkingLevel"] == "low"
+    budget = VertexGeminiConfig().map_openai_params(
+        non_default_params={"thinking": {"type": "enabled", "budget_tokens": 1024}},
+        optional_params={},
+        model=model,
+        drop_params=False,
+    )
+    assert "thinkingBudget" not in budget.get("thinkingConfig", {})
+
+
+async def test_a_default_call_sends_the_gateways_timeout_and_no_thinking_level() -> None:
     completion = FakeCompletion(reply(OK))
     gw, _, _ = gateway(completion)
     await gw.structured(
@@ -86,7 +117,8 @@ async def test_a_default_call_sends_the_gateways_timeout_and_no_thinking_budget(
         max_output_tokens=256,
     )  # fmt: skip
     sent = completion.calls[0]
-    assert sent["timeout"] == 30 and sent["max_tokens"] == 256 and "thinking" not in sent
+    assert sent["timeout"] == 30 and sent["max_tokens"] == 256
+    assert "thinking" not in sent and "reasoning_effort" not in sent
 
 
 async def test_a_long_call_and_its_repair_both_send_the_long_limits() -> None:
@@ -96,7 +128,7 @@ async def test_a_long_call_and_its_repair_both_send_the_long_limits() -> None:
     assert outcomes(ledger) == ["invalid_output", "ok"]
     for sent in completion.calls:  # the call AND its repair
         assert sent["timeout"] == 150.0 and sent["max_tokens"] == 4096
-        assert sent["thinking"] == {"type": "enabled", "budget_tokens": 1024}
+        assert sent["reasoning_effort"] == "low" and "thinking" not in sent
 
 
 # ── 4: how the call ended ────────────────────────────────────────────────────────────────────

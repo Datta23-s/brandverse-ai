@@ -1,6 +1,11 @@
 """Amendment 7's 2-call smoke test (docs/evaluation-plan.md, Amendment 7 item 8).
 
-    uv run python -m scripts.amendment7_smoke
+    uv run python -m scripts.amendment7_smoke [--extraction-only]
+
+`--extraction-only` is Amendment 7a's retest: the strong claim extraction alone, one attempt. A
+call passes only if it ends `stop`, under the cap and under the long call sites' 150 s timeout.
+Each run's strong calls count against the envelope through a corrections.jsonl entry of kind
+`envelope_spend_outside_evaluation_db` naming the record this script writes.
 
 Before round 1 resumes, ONE strong-tier claim extraction and ONE A3 call must each end with finish
 reason `stop` under the new 4096-token cap, with the reasoning tokens the provider reports recorded.
@@ -25,9 +30,11 @@ both have room. The record (every ledger row, verdict, inputs' hashes) is writte
 evaluation/generation/.
 """
 
+import argparse
 import asyncio
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 from datetime import UTC, date, datetime
@@ -42,7 +49,11 @@ from psycopg_pool import AsyncConnectionPool
 
 from app.agents.base import AgentContext
 from app.agents.personas import A3_PERSONAS, PersonaAnalyst
-from app.core.call_budget import LONG_CALL_MAX_OUTPUT_TOKENS
+from app.core.call_budget import (
+    LONG_CALL_MAX_OUTPUT_TOKENS,
+    LONG_CALL_REASONING_EFFORT,
+    LONG_CALL_TIMEOUT_S,
+)
 from app.core.claim_classifier import CLAIM_EXTRACT, classifier_tier, extract_statements
 from app.core.config import get_settings
 from app.core.truth import ProductTruth, load_product_truth
@@ -209,7 +220,9 @@ async def call(label: str, body: Any) -> dict[str, Any]:
         return {"call": label, "raised": f"{type(e).__name__}: {e}"[:500], "result": None}
 
 
-async def run_calls(url: str, inputs: dict[str, Any], budget: Path) -> list[dict[str, Any]]:
+async def run_calls(
+    url: str, inputs: dict[str, Any], budget: Path, *, extraction_only: bool
+) -> list[dict[str, Any]]:
     settings = get_settings()
     if settings.google_api_key is None:
         raise SystemExit("GOOGLE_API_KEY is not set in .env")
@@ -251,6 +264,9 @@ async def run_calls(url: str, inputs: dict[str, Any], budget: Path) -> list[dict
                 ),
             )
         ]
+        results[0]["run_id"] = str(run1)
+        if extraction_only:  # Amendment 7a's retest: A3 already passed
+            return results
         a3 = inputs[str(A3_RUN)]
         org2, run2 = make_run(url, "A3")
         ctx2 = AgentContext(
@@ -265,8 +281,7 @@ async def run_calls(url: str, inputs: dict[str, Any], budget: Path) -> list[dict
         results.append(
             await call("a3_personas", lambda: PersonaAnalyst(gateway, prompts).run(a3, ctx2))
         )
-        for r, run in zip(results, (run1, run2), strict=True):
-            r["run_id"] = str(run)
+        results[1]["run_id"] = str(run2)
     finally:
         await pool.close()
     return results
@@ -289,20 +304,33 @@ def verdict(rows: list[dict[str, Any]]) -> tuple[bool, str]:
     if len(made) != 1:
         return False, f"{len(made)} calls made, expected 1"
     r = made[0]
+    # Amendment 7a's pass rule: STOP, under the cap, and under the long call sites' timeout.
     ok = (
         r["outcome"] == "ok"
         and r["finish_reason"] == "stop"
         and r["output_tokens"] is not None
         and r["output_tokens"] < LONG_CALL_MAX_OUTPUT_TOKENS
+        and r["latency_ms"] is not None
+        and r["latency_ms"] < LONG_CALL_TIMEOUT_S * 1000
     )
     why = (
         f"outcome {r['outcome']}, finish_reason {r['finish_reason']}, output {r['output_tokens']}"
-        f" (cap {LONG_CALL_MAX_OUTPUT_TOKENS}), reasoning {r['reasoning_tokens']}"
+        f" (cap {LONG_CALL_MAX_OUTPUT_TOKENS}), reasoning {r['reasoning_tokens']}, "
+        f"duration {r['latency_ms']} ms (limit {LONG_CALL_TIMEOUT_S:.0f} s)"
     )
     return ok, why
 
 
-async def main_async() -> int:
+def head_commit() -> str:
+    return subprocess.run(  # noqa: S603 - fixed command
+        ["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+
+
+async def main_async(extraction_only: bool) -> int:
     real_before = REAL_BUDGET.read_bytes()
     inputs = await read_inputs()
     ext = inputs[str(EXTRACTION_RUN)]
@@ -319,12 +347,22 @@ async def main_async() -> int:
     budget = SCRATCH / f"evaluation_budget_amendment7_smoke_{stamp}.yaml"
     write_temp_budget(budget)
     try:
-        results = await run_calls(url, inputs, budget)
+        results = await run_calls(url, inputs, budget, extraction_only=extraction_only)
     finally:
         budget.unlink(missing_ok=True)
     record: dict[str, Any] = {
-        "what": "Amendment 7 item 8: 2-call smoke test",
+        "what": (
+            "Amendment 7a retest: strong claim extraction only, one attempt"
+            if extraction_only
+            else "Amendment 7 item 8: 2-call smoke test"
+        ),
         "at": stamp,
+        "commit": head_commit(),
+        "long_call_limits": {
+            "max_output_tokens": LONG_CALL_MAX_OUTPUT_TOKENS,
+            "reasoning_effort": LONG_CALL_REASONING_EFFORT,
+            "timeout_s": LONG_CALL_TIMEOUT_S,
+        },
         "database": THROWAWAY,
         "preflight": state,
         "prompts": {"extraction": list(CLAIM_EXTRACT), "a3": list(A3_PERSONAS)},
@@ -370,7 +408,14 @@ async def main_async() -> int:
 
 
 def main() -> int:
-    return asyncio.run(main_async(), loop_factory=asyncio.SelectorEventLoop)
+    p = argparse.ArgumentParser()
+    p.add_argument(
+        "--extraction-only",
+        action="store_true",
+        help="Amendment 7a's retest: the strong claim extraction alone (1 provider call)",
+    )
+    args = p.parse_args()
+    return asyncio.run(main_async(args.extraction_only), loop_factory=asyncio.SelectorEventLoop)
 
 
 if __name__ == "__main__":

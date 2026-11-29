@@ -305,13 +305,14 @@ class LLMGateway:
         route_reason: str,
         max_output_tokens: int = 1024,
         timeout_s: float | None = None,
-        thinking_budget_tokens: int | None = None,
+        reasoning_effort: str | None = None,
     ) -> M:
         """One request: the call, its provider-unavailable retries, and at most one repair.
 
         `timeout_s` overrides the gateway's default HTTP timeout for this request, and
-        `thinking_budget_tokens` passes an explicit thinking budget; both are for the long call
-        sites of Amendment 7 only (`app/core/call_budget.py`), and the repair inherits them.
+        `reasoning_effort` passes a thinking level through LiteLLM's supported parameter (Amendment
+        7a: "low"; LiteLLM maps it to Gemini's `thinkingLevel`); both are for the long call sites of
+        Amendment 7 only (`app/core/call_budget.py`), and the repair inherits them.
 
         SEQUENCE RULE (owner, 2026-11-06; evaluation-plan.md Amendment 2): if ANY attempt in this
         sequence was an infrastructure failure, a sequence that ENDS in failure is classified as
@@ -328,7 +329,7 @@ class LLMGateway:
                 route_reason=route_reason,
                 max_output_tokens=max_output_tokens,
                 timeout_s=timeout_s,
-                thinking_budget_tokens=thinking_budget_tokens,
+                reasoning_effort=reasoning_effort,
                 seen=seen,
             )
         except BaseException as e:
@@ -346,7 +347,7 @@ class LLMGateway:
         route_reason: str,
         max_output_tokens: int,
         timeout_s: float | None,
-        thinking_budget_tokens: int | None,
+        reasoning_effort: str | None,
         seen: list[str],
     ) -> M:
         messages = [{"role": "system", "content": prompt.system}] if prompt.system else []
@@ -362,7 +363,7 @@ class LLMGateway:
             prompt.temperature,
             seen,
             timeout_s=timeout_s,
-            thinking_budget_tokens=thinking_budget_tokens,
+            reasoning_effort=reasoning_effort,
         )
         parsed, errors = _parse(schema, first.content)
         await self._finish(first, "ok" if parsed is not None else "invalid_output")
@@ -389,7 +390,7 @@ class LLMGateway:
             prompt.temperature,  # the repair of a temperature-0 call is a temperature-0 call
             seen,
             timeout_s=timeout_s,
-            thinking_budget_tokens=thinking_budget_tokens,
+            reasoning_effort=reasoning_effort,
         )
         parsed, errors = _parse(schema, second.content)
         await self._finish(second, "ok" if parsed is not None else "invalid_output")
@@ -448,15 +449,13 @@ class LLMGateway:
         seen: list[str] | None = None,
         *,
         timeout_s: float | None = None,
-        thinking_budget_tokens: int | None = None,
+        reasoning_effort: str | None = None,
     ) -> _Attempt:
         model = self._registry.model(tier)
         call_timeout_s = self._timeout_s if timeout_s is None else timeout_s
-        thinking = (
-            {}
-            if thinking_budget_tokens is None
-            else {"thinking": {"type": "enabled", "budget_tokens": thinking_budget_tokens}}
-        )
+        # AMENDMENT 7a: a thinking LEVEL through LiteLLM's supported parameter, never a budget
+        # (LiteLLM 1.105.1 drops `thinking.budget_tokens` for Gemini 3+ models).
+        thinking = {} if reasoning_effort is None else {"reasoning_effort": reasoning_effort}
         if tier is Tier.STRONG:
             refusal = await self._strong_tier_refusal(model.id, model.rate_limits.rpd, ctx)
             if refusal is not None:

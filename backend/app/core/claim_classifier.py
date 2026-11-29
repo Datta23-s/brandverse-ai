@@ -35,7 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.call_budget import (
     LONG_CALL_MAX_OUTPUT_TOKENS,
-    LONG_CALL_THINKING_BUDGET_TOKENS,
+    LONG_CALL_REASONING_EFFORT,
     LONG_CALL_TIMEOUT_S,
 )
 from app.core.gates import (
@@ -107,17 +107,18 @@ STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS = 2048
 class ExtractionLimits:
     max_output_tokens: int
     timeout_s: float | None  # None: the gateway's default
-    thinking_budget_tokens: int | None  # None: none passed
+    reasoning_effort: str | None  # None: none passed (the provider's default level)
 
 
 def extraction_limits(tier: Tier) -> ExtractionLimits:
-    """The cap, thinking budget and timeout of one extraction. AMENDMENT 7 (owner, 2026-11-29): on
+    """The cap, thinking level and timeout of one extraction. AMENDMENT 7 (owner, 2026-11-29): on
     the STRONG tier, a long call site (all 8 strong extractions in round 1 stopped at 2034 tokens
     against 2048); on the Standard tier unchanged (its longest output in round 1 was 277 tokens),
-    so it keeps the gateway's default timeout and no thinking budget."""
+    so it keeps the gateway's default timeout and no thinking level. Amendment 7a: the level is
+    "low", replacing a budget LiteLLM never sent."""
     if tier is Tier.STRONG:
         return ExtractionLimits(
-            LONG_CALL_MAX_OUTPUT_TOKENS, LONG_CALL_TIMEOUT_S, LONG_CALL_THINKING_BUDGET_TOKENS
+            LONG_CALL_MAX_OUTPUT_TOKENS, LONG_CALL_TIMEOUT_S, LONG_CALL_REASONING_EFFORT
         )
     return ExtractionLimits(STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS, None, None)
 
@@ -145,7 +146,7 @@ async def extract_statements(
         route_reason=reason,
         max_output_tokens=limits.max_output_tokens,
         timeout_s=limits.timeout_s,
-        thinking_budget_tokens=limits.thinking_budget_tokens,
+        reasoning_effort=limits.reasoning_effort,
     )
     return [Statement(s.quote, s.claim_id, s.labelled_deduction) for s in extracted.statements]
 

@@ -13,7 +13,7 @@ import pytest
 from app.agents.market import PAGES_BY_DEPTH
 from app.core.call_budget import (
     LONG_CALL_MAX_OUTPUT_TOKENS,
-    LONG_CALL_THINKING_BUDGET_TOKENS,
+    LONG_CALL_REASONING_EFFORT,
     LONG_CALL_TIMEOUT_S,
     logical_calls,
     long_sequential_calls,
@@ -186,11 +186,11 @@ def test_a_call_cannot_stay_pending_past_its_expiry() -> None:
 
 
 def test_the_long_call_sites_get_the_amendment_7_cap_and_no_other_does() -> None:
-    """Amendment 7: 4096 and a 1024-token thinking budget on the strong-tier claim extraction and on
-    A3, and on no other call site (each keeps its own cap)."""
+    """Amendment 7: 4096 on the strong-tier claim extraction and on A3, and on no other call site
+    (each keeps its own cap); Amendment 7a: thinking level "low" there, not a budget."""
     from app.agents import market, personas
 
-    assert LONG_CALL_MAX_OUTPUT_TOKENS == 4096 and LONG_CALL_THINKING_BUDGET_TOKENS == 1024
+    assert LONG_CALL_MAX_OUTPUT_TOKENS == 4096 and LONG_CALL_REASONING_EFFORT == "low"
     assert personas.MAX_OUTPUT_TOKENS == LONG_CALL_MAX_OUTPUT_TOKENS
     assert market.MAX_OUTPUT_TOKENS == 2048
 

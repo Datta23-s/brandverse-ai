@@ -40,11 +40,16 @@ def sequential_model_calls(max_revision_rounds: int) -> int:
 # AMENDMENT 7 (owner, 2026-11-29; docs/evaluation-plan.md). Two call sites, and only two, produce
 # long structured answers: the STRONG-tier claim extraction (`claim_classifier.extract_statements`)
 # and A3 (`agents/personas.py`). Round 1 truncated every one of their failures at the old 2048 cap.
-# They get a larger cap, an explicit thinking budget, and a longer HTTP timeout, chosen by CALL
+# They get a larger cap, a bounded thinking level, and a longer HTTP timeout, chosen by CALL
 # SITE and not by tier (A3 is a Standard-tier call). Every other call keeps its own cap and the
 # default timeout (`Settings.llm_call_timeout_s`, 60 s).
+#
+# AMENDMENT 7a (owner, 2026-11-29): the thinking budget of 1024 is replaced by thinking LEVEL
+# "low", passed as LiteLLM's `reasoning_effort` (mapped to Gemini's `thinkingLevel`). LiteLLM
+# 1.105.1 drops `thinking.budget_tokens` for Gemini 3+ models, so the budget never reached the
+# provider: the smoke test's strong extraction spent 3929 of 4082 output tokens reasoning.
 LONG_CALL_MAX_OUTPUT_TOKENS = 4096
-LONG_CALL_THINKING_BUDGET_TOKENS = 1024
+LONG_CALL_REASONING_EFFORT = "low"
 LONG_CALL_TIMEOUT_S = 150.0
 
 
