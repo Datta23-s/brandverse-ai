@@ -1,0 +1,65 @@
+{
+  "what": "Amendment 7a retest: strong claim extraction only, one attempt",
+  "at": "20261130T083529Z",
+  "commit": "3bc7b15",
+  "long_call_limits": {
+    "max_output_tokens": 4096,
+    "reasoning_effort": "low",
+    "timeout_s": 150.0
+  },
+  "database": "brandverse_smoke_a7",
+  "preflight": {
+    "envelope": 54,
+    "envelope_spent_in_evaluation_db": 11,
+    "envelope_spent_outside_db": 1,
+    "envelope_spent_before": 12,
+    "strong_today_in_evaluation_db": 0,
+    "strong_today_outside_db": 0,
+    "strong_today_in_throwaway": 0,
+    "strong_rpd": 20
+  },
+  "prompts": {
+    "extraction": [
+      "claim_extract",
+      "v3"
+    ],
+    "a3": [
+      "a3_personas",
+      "v1"
+    ]
+  },
+  "inputs_sha256": {
+    "extraction_copy": "574bc61d8cccdff45186693343d05f56b76ffbfdf31897dd752dd7475e8f90d3",
+    "a3_state": "00a44381a2a65f98d6d918c989b87992a14e1f56399369733abceed29ae8408c"
+  },
+  "calls": [
+    {
+      "call": "strong_claim_extraction",
+      "pass": false,
+      "why": "outcome client_timeout, finish_reason None, output None (cap 4096), reasoning None, duration None ms (limit 150 s)",
+      "raised": "ClientTimeout: gemini-3.8-flash: no answer within the client timeout of 150 s",
+      "ledger": [
+        {
+          "model": "gemini-3.8-flash",
+          "tier": "strong",
+          "agent_id": "A7",
+          "prompt_id": "claim_extract",
+          "prompt_version": "v3",
+          "outcome": "client_timeout",
+          "finish_reason": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "latency_ms": null,
+          "error_text": "Timeout: litellm.Timeout: Connection timed out. Timeout passed=150.0, time taken=150.104 seconds",
+          "created_at": "2026-11-30 08:35:29.543288+00:00"
+        }
+      ]
+    }
+  ],
+  "provider_calls_made": 1,
+  "strong_calls_made": 1,
+  "envelope_spent_after": 13,
+  "real_budget_file_unchanged": true,
+  "verdict": "FAIL"
+}
