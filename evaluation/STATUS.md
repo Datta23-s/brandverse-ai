@@ -11,7 +11,8 @@ ledger or the committed records, not from memory.
 ### A3 first tries, per input (owner, 2026-11-30; `scripts/a3_first_try_report.py`)
 
 Stop rule: STOP if an item uses its last allowed re-run because of A3 `schema_exhausted`, or A3
-invalidations appear on two or more NEW inputs. A3 is not amended here; the owner rules.
+invalidations appear on two or more NEW inputs. **Owner's ruling (30 Nov): no A3 amendment;** a
+first-try runaway or objection breach that the repair fixes is a normal result (decision-log 2.68).
 R13 Proposed (11 Nov) and R10 Baseline B (today) had used their last re-run before the rule was
 set and are counted as already reported.
 

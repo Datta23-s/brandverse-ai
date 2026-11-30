@@ -1194,6 +1194,9 @@ Record: `evaluation/dry_run/dryrun_20261107T101025Z.json`. Same throwaway (`bran
 
 **Also found and fixed on the way:** the stream's partial capture was not recorded on the provider-unavailable path, which is exactly where retest 2 ended; a test now requires every ledger finish in the gateway to pass it. And corrections seq 4 was applied (seq 7): `10659afa` reclassified `instrument_defect` in the driver's checkpoint through a new owner-ruling-only `reclassify` event, its `runs` row marked failed with the previous status kept, R19 Baseline B given its one extra attempt.
 
+### 2.68 A3 first-try degeneration (owner's ruling, 30 November 2026)
+A3 first-try degeneration (repetition loops, objections > 3) observed under thinking level low; tracked, not amended mid-round; product-side guard deferred to after the evaluation. *(Owner: a first-try runaway or objection breach that the repair fixes is a normal result; logged per input in `evaluation/STATUS.md`; the stop rule is unchanged.)*
+
 ### 2.19 Who approves the ten campaigns for 8 November
 The owner's instruction was to "approve them yourself first and record how many you revised". **The approver is a human (`Rules.md` T6;
 `approvals.approver_id` is a member holding the approver role): an AI cannot approve a campaign**, and a revise count produced by an AI reading would not be the human approver's
