@@ -23,14 +23,21 @@ the 4096 cap, each answered correctly by its repair:
 * R10 Proposed att 1: 4079 tokens, 27,630 chars, tail *"…shoes limits footwear limits traffic
   limits daily"*.
 
-| Input | A3 first tries | Invalid at first | Reasons | A3 invalidations |
+| Input | A3 first tries | Failed at first | Reasons | A3 invalidations |
 |---|---|---|---|---|
-| R13 | 5 | 2 | not in kept logs (11 Nov, old cap) | Proposed att 1, 2 (known) |
+| R13 | 5 | 3 | Proposed att 1, 2: not in kept logs (11 Nov, old cap); B-B att 1: provider_unavailable | Proposed att 1, 2 (known) |
 | R19 | 5 | 3 | B-B att 3: not in kept logs (11 Nov); B-B att 4: objections 4 > 3; Proposed: runaway at cap | none |
 | R10 | 4 | 3 | B-B att 1, 2: objections 7 > 3 (call and repair); Proposed: runaway at cap | B-B att 1, 2 (known) |
-| R07 | 3 | 0 | — | none |
+| R07 | 5 | 4 | Proposed: 503 after a garbage loop (*"…dfqsdfqs…"*, 5,350 chars); B-B att 1: client_timeout during an adverb runaway (1,364 chars in 150 s); B-B att 2, 3: objections 7 > 3 | **B-B att 2 (new)** |
 
-**Stop signals:** none new (inputs with new A3 invalidations: none).
+**STOPPED 30 Nov, 12:58 UTC, on the owner's stop rule:** R07 Baseline B used its **last allowed
+re-run** (attempt 3, `43c21570`) because attempt 2 (`144b8c75`) was A3 `schema_exhausted`
+(attempt 1 `5b814438`: A3 `client_timeout`). Attempt 3 settled as a result (`awaiting_approval`;
+its A3 first try broke the objections limit again, the repair fixed it). It was not killed
+mid-run (a killed attempt is `interrupted` and uncounted); the driver's own halt stopped the batch
+when the item settled. **11 of 24 items done** (checkpoint); next would be R07 Baseline A, then
+R01. New inputs with A3 invalidations: 1 (R07), threshold 2. Calls: 149 non-refused in the
+evaluation DB, 11 strong (envelope 14 of 54). **Waiting for the owner's ruling.**
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`

@@ -83,6 +83,7 @@ def main() -> int:
                 {"first_tries": 0, "invalid": 0, "reasons": [], "invalidated": []},
             )
             a3_exhausted = 0
+            a3_sx: set[int] = set()
             for att in st.attempts:
                 if not att.run_id:
                     continue
@@ -114,13 +115,20 @@ def main() -> int:
                         row["reasons"].append(f"{item.arm} att {att.number}: {outcome}{kept}")
                 if att.infrastructure_failure == "schema_exhausted" and firsts:
                     a3_exhausted += 1
+                    a3_sx.add(att.number)
                     row["invalidated"].append(f"{item.arm} att {att.number}")
-            if a3_exhausted >= MAX_RERUNS and item.key in known_items:
+            # The owner's rule: the LAST allowed attempt was started BECAUSE the one before it was
+            # an A3 schema_exhausted (whatever ended the earlier attempts: R07 Baseline B's first
+            # was a client_timeout).
+            last_allowed = MAX_RERUNS + 1 + st.extra_attempts
+            used_last = any(a.number == last_allowed for a in st.attempts)
+            if used_last and (last_allowed - 1) in a3_sx and item.key in known_items:
                 print(f"(already reported: {item.key} used its last re-run on A3)")
-            elif a3_exhausted >= MAX_RERUNS:
+            elif used_last and (last_allowed - 1) in a3_sx:
                 signals.append(
-                    f"STOP SIGNAL: {item.key} used its last allowed re-run because of A3 "
-                    f"schema_exhausted ({a3_exhausted} A3 invalidations)"
+                    f"STOP SIGNAL: {item.key} used its last allowed re-run (attempt "
+                    f"{last_allowed}) because attempt {last_allowed - 1} was A3 schema_exhausted "
+                    f"({a3_exhausted} A3 invalidations in the item)"
                 )
     new_inputs = sorted(r for r, v in per_input.items() if v["invalidated"] and r not in known)
     if len(new_inputs) >= 2:
