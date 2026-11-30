@@ -8,6 +8,15 @@ ledger or the committed records, not from memory.
 
 ## 2026-11-30
 
+- **Amendment 7b registered and built; 0050 on the evaluation DB.** 7b registered f91c509 (before
+  code; "owner delegated this decision on 2026-11-30"), implemented 683cb13: the evaluation worker
+  sets `CLAIM_EXTRACTION_TIER=standard` and closes the strong tier; the setting is refused outside
+  an evaluation worker. The provider-unavailable streaming gap is fixed (dc70980). 0050 applied to
+  `brandverse_evaluation` (67183e6; dry run clean, 0 of 62 rows touched). **Next:** remote CI on
+  683cb13, then resume round 1: 21 of 24 items remain (R19 ×3, then R10, R07, R01, R04, R16, R22).
+  R20/R21 are positions 2 and 3 of B07: rounds 2 and 3, which need the human decisions on every
+  position-1 Proposed campaign first (Rules.md T6).
+
 - **Retest 2 (streamed) FAILED → Amendment 7b** (pre-made ruling 4). Laptop back on mains. A 503
   "high demand" arrived mid-stream after 143.1 s (`provider_unavailable`); envelope 14 of 54
   (corrections seq 8). Defect found: the stream's partial capture was not recorded on the
