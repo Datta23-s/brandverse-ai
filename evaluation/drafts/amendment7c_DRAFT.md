@@ -13,8 +13,9 @@ as ruled, into `docs/evaluation-plan.md`. The counts below come from
 before round 2. **It is made after round 1's outcomes were seen**, and says so. It changes how A3
 is called, identically in every arm; it rests only on properties of the instrument.*
 
-**The evidence (round 1, A3 only).** [COUNTS: filled from the final report, see the evidence section
-below.] Two failure shapes, both on the first try:
+**The evidence (round 1, A3 only; full counts below).** Of 30 A3 first tries, 21 failed at first;
+under the current settings 17 of 22 (77 %). 7 A3 `schema_exhausted` invalidations and 1 A3
+`client_timeout` invalidation; none left an item missing. Two failure shapes, both on the first try:
 
 * **Repetition loops.** The answer degenerates into a repeating list until the 4096 cap, a 503, or
   the 150 s client timeout. The streamed tails show it: *"…perhaps maybe potentially conceivably
@@ -62,4 +63,34 @@ and streaming stay as they are.
 
 ## Evidence counts (round 1)
 
-[Filled at the end of round 1 from `scripts/a3_first_try_report.py`.]
+From `scripts/a3_first_try_report.py` (output kept in `C:/BrandverseData/logs/a3_report_final_round1.txt`)
+and the evaluation ledger, at the end of round 1. A3 runs in Baseline B and Proposed only.
+
+**A3 first tries: 30, of which 21 failed at first (70 %).**
+
+| Period and settings | Baseline B | Proposed | Total |
+|---|---|---|---|
+| 9-11 Nov (cap 2048, default thinking, not streamed) | 2 of 5 | 2 of 3 | 4 of 8 |
+| 30 Nov (cap 4096, thinking level `low`, streamed) | 10 of 12 | 7 of 10 | **17 of 22 (77 %)** |
+
+**By kind (the 21):**
+
+| Kind | Count |
+|---|---|
+| Objections over 3, valid JSON (4, 7, 7, 7, 7, 8, 9, 4, 7, 7, 319) | 11 |
+| Repetition loop to the 4096 cap | 3 |
+| Repetition loop cut by a 503 | 2 |
+| Repetition loop cut by the 150 s client timeout | 1 |
+| 503 with nothing kept | 1 |
+| Reason not kept (11 Nov, before the logs were kept) | 3 |
+
+Every loop seen in text (6) came after thinking level `low`; the earlier period kept no text.
+
+**By input (first tries / failed at first / A3 invalidations):** R13 5/3/2; R19 5/3/0; R10 4/3/2;
+R07 5/4/1; R01 2/1/0; R04 2/1/0; R16 3/2/0; R22 4/4/2.
+
+**Repairs:** 10 succeeded, 7 failed. **A3 invalidations (`schema_exhausted`, Amendment 4): 7** on
+four inputs (R13 Proposed ×2 on 11 Nov; R10 Baseline B ×2; R07 Baseline B ×1; R22 Baseline B ×1,
+R22 Proposed ×1). **Plus one A3 `client_timeout` invalidation** (R07 Baseline B attempt 1), the
+case point 1 would turn into a repair. No item ended missing because of A3; every A3-affected item
+settled as a result within its allowed attempts.
