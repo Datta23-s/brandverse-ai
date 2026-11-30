@@ -80,6 +80,9 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
 - R22 Baseline B attempt 1 `ca713c8c`: invalidated `schema_exhausted` (A3, *objections 8 > 3*,
   call and repair; Amendment 4). **R22 is the first new input after R07 with an A3 invalidation:
   1 of the 2 that stop rule (b) needs.** The re-run waits 15 minutes (rule 2.70).
+- R22 Baseline B attempt 2 `c886be1a`: started 13:56:22 (after the 15-minute wait),
+  `awaiting_approval`; A3 first try *objections 7 > 3*, fixed by the repair. 22 of 24. Stop
+  signals: none (new inputs after R07: R22 only). Left: R22 Proposed, R22 Baseline A.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
