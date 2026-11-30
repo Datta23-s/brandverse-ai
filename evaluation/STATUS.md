@@ -62,8 +62,12 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
   (60 s, not streamed) after a 503 on the copy call; att 3 `518c6c2a` (13:01:50)
   `provider_unavailable`, 3 consecutive 503s at step 10, breaker. The driver escalated it and
   re-ran nothing. **Not A3.** 17 of 24 settled, R04 Baseline A missing; not started: R16 ×3,
-  R22 ×3. Calls: 190 non-refused in the evaluation DB, 11 strong (envelope 14 of 54). **Waiting
-  for the owner's ruling.**
+  R22 ×3. Calls: 190 non-refused in the evaluation DB, 11 strong (envelope 14 of 54).
+- **Owner ruled (decision-log 2.70):** R04 Baseline A gets ONE extra attempt, not before 13:32:32
+  UTC (last 503 + 30 min); if it fails on infrastructure the item is missing. Allowance written to
+  the checkpoint 13:13 UTC (corrections seq 10, 11). **New operational rule:** a re-run waits 15
+  minutes after an infrastructure invalidation (driver 35cbbba, tested). Round 1 resumes: R04
+  Baseline A's extra attempt (after its wait), then R16 and R22.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
