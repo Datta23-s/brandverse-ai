@@ -8,6 +8,18 @@ ledger or the committed records, not from memory.
 
 ## 2026-11-30
 
+- **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
+  invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
+  (supersedes `10659afa`), Baseline B extra attempt `1e054775`, Proposed `58b30500`: all
+  `awaiting_approval`, A7 extraction on the Standard tier `ok`, **0 strong calls**. R10 Baseline B:
+  attempts 1 and 2 `schema_exhausted` (A3: *"personas.0.objections: at most 3 items, not 7"*,
+  call and repair alike, complete JSON, finish `stop`, about 110 tokens: a content violation, not
+  truncation and not the stream), attempt 3 `5a7264eb` `awaiting_approval`. Classified under
+  Amendment 4 (A3 repair-exhausted invalidates); within the re-run cap. **Observation, not a
+  ruling:** since thinking level "low", 5 of 9 A3 calls were invalid at first (4 on the R10
+  input). Worker log kept in `C:/BrandverseData/logs/`. **Next:** restart the driver for the rest
+  of round 1.
+
 - **Amendment 7b registered and built; 0050 on the evaluation DB.** 7b registered f91c509 (before
   code; "owner delegated this decision on 2026-11-30"), implemented 683cb13: the evaluation worker
   sets `CLAIM_EXTRACTION_TIER=standard` and closes the strong tier; the setting is refused outside
