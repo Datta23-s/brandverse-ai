@@ -1,0 +1,67 @@
+{
+  "what": "Amendment 7a retest: strong claim extraction only, one attempt",
+  "at": "20261130T114255Z",
+  "commit": "642a0c7",
+  "long_call_limits": {
+    "max_output_tokens": 4096,
+    "reasoning_effort": "low",
+    "timeout_s": 150.0
+  },
+  "database": "brandverse_smoke_a7",
+  "preflight": {
+    "envelope": 54,
+    "envelope_spent_in_evaluation_db": 11,
+    "envelope_spent_outside_db": 2,
+    "envelope_spent_before": 13,
+    "strong_today_in_evaluation_db": 0,
+    "strong_today_outside_db": 1,
+    "strong_today_in_throwaway": 0,
+    "strong_rpd": 20
+  },
+  "prompts": {
+    "extraction": [
+      "claim_extract",
+      "v3"
+    ],
+    "a3": [
+      "a3_personas",
+      "v1"
+    ]
+  },
+  "inputs_sha256": {
+    "extraction_copy": "574bc61d8cccdff45186693343d05f56b76ffbfdf31897dd752dd7475e8f90d3",
+    "a3_state": "00a44381a2a65f98d6d918c989b87992a14e1f56399369733abceed29ae8408c"
+  },
+  "calls": [
+    {
+      "call": "strong_claim_extraction",
+      "pass": false,
+      "why": "outcome provider_unavailable, finish_reason None, output None (cap 4096), reasoning None, duration None ms provider / 143.051294 s wall (limit 150 s)",
+      "raised": "ProviderUnavailable: gemini-3.8-flash: provider unavailable on 1 attempts: MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - b'{\\n  \"error\": {\\n    \"code\": 503,\\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\\n    \"status\": \"UNAVAILABLE\"\\n  }\\n}\\n' Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException",
+      "ledger": [
+        {
+          "model": "gemini-3.8-flash",
+          "tier": "strong",
+          "agent_id": "A7",
+          "prompt_id": "claim_extract",
+          "prompt_version": "v3",
+          "outcome": "provider_unavailable",
+          "finish_reason": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "latency_ms": null,
+          "error_text": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - b'{\\n \"error\": {\\n \"code\": 503,\\n \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\\n \"status\": \"UNAVAILABLE\"\\n }\\n}\\n' Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - b'{\\n \"error\": {\\n \"code\": 503,\\n \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\\n \"status\": \"UNAVAILABLE\"\\n }\\n}\\n'",
+          "partial": null,
+          "created_at": "2026-11-30 11:42:55.591487+00:00",
+          "finished_at": "2026-11-30 11:45:18.642781+00:00"
+        }
+      ]
+    }
+  ],
+  "provider_calls_made": 1,
+  "strong_calls_made": 1,
+  "envelope_spent_after": 14,
+  "real_budget_file_unchanged": true,
+  "verdict": "FAIL"
+}

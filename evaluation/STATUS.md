@@ -4,9 +4,19 @@ Newest first. One short note per step, written as the work runs under the owner'
 authority of 2026-11-30 (pre-made rulings 1-6; STOP conditions unchanged). Figures come from the
 ledger or the committed records, not from memory.
 
-**Strong-tier envelope:** 13 of 54 spent (`scripts/evaluation_generate.py --envelope-status`).
+**Strong-tier envelope:** 14 of 54 spent (`scripts/evaluation_generate.py --envelope-status`).
 
 ## 2026-11-30
+
+- **Retest 2 (streamed) FAILED → Amendment 7b** (pre-made ruling 4). Laptop back on mains. A 503
+  "high demand" arrived mid-stream after 143.1 s (`provider_unavailable`); envelope 14 of 54
+  (corrections seq 8). Defect found: the stream's partial capture was not recorded on the
+  provider-unavailable path; fixing it. **Next:** register Amendment 7b (claim extraction on the
+  Standard tier for every arm), implement, CI, push; apply 0050 to `brandverse_evaluation`; resume
+  round 1.
+- **Corrections seq 4 applied** (642a0c7, seq 7): `10659afa` invalidated as `instrument_defect`
+  in the checkpoint and its `runs` row (previous status kept); R19 Baseline B has its one extra
+  attempt. Checkpoint copied to `backups/` first.
 
 - **Rulings 1-3 done.** 69a18b4 pushed. Zero-call diagnosis: the 29 Nov smoke call ended
   `length` at 4082 output tokens (3929 reasoning, 153 answer): truncated, not passed. No raw output
