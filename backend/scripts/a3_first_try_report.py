@@ -9,9 +9,10 @@ with the run id; the ledger keeps no reason for an `invalid_output` row whose re
 first try cut off by the cap also shows what the streamed capture kept (`llm_calls.partial`).
 
 It reports, per input (request): A3 first tries, how many were invalid, each reason, and which
-attempts A3 invalidated (`schema_exhausted`), with the two stop signals the owner set:
-* an item that used its LAST allowed re-run because of A3 `schema_exhausted`;
-* A3 invalidations on two or more inputs beyond the ones already reported (`--known`).
+attempts A3 invalidated (`schema_exhausted`), with the owner's two stop signals (decision-log 2.69,
+replacing the earlier "last allowed re-run because of A3" rule, now information only):
+* (a) an item ENDS MISSING: every allowed attempt invalidated;
+* (b) A3 invalidations on two or more NEW inputs after R07 (`--known`).
 """
 
 import argparse
@@ -24,7 +25,7 @@ from typing import Any
 import psycopg
 
 from app.evaluation.generation import Checkpoint, wave_items
-from app.evaluation.reruns import MAX_RERUNS
+from app.evaluation.reruns import MAX_RERUNS, next_action
 from app.evaluation.schedule import registered_order, test_set_requests
 
 CHECKPOINT = Path("C:/BrandverseData/evaluation-runs/generation-checkpoint.jsonl")
@@ -60,13 +61,11 @@ def log_reasons() -> dict[str, list[str]]:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--wave", default="round:1")
-    p.add_argument("--known", default="R13,R10", help="inputs whose A3 invalidations are reported")
-    # Reported to the owner before the stop rule was set (2026-11-30): R13 Proposed (11 November,
-    # old cap) and R10 Baseline B (today). The rule watches for NEW occurrences.
-    p.add_argument("--known-items", default="R13:proposed,R10:baseline_b")
+    # Inputs whose A3 invalidations were reported before the owner's rule of 30 Nov (2.69):
+    # the rule counts NEW inputs after R07.
+    p.add_argument("--known", default="R13,R10,R07", help="inputs already reported")
     args = p.parse_args()
     known = set(args.known.split(","))
-    known_items = set(args.known_items.split(","))
     positions = {r["id"]: r["position"] for r in test_set_requests()}
     items = wave_items(registered_order(), positions, args.wave)
     state = Checkpoint(CHECKPOINT).state()
@@ -117,23 +116,24 @@ def main() -> int:
                     a3_exhausted += 1
                     a3_sx.add(att.number)
                     row["invalidated"].append(f"{item.arm} att {att.number}")
-            # The owner's rule: the LAST allowed attempt was started BECAUSE the one before it was
-            # an A3 schema_exhausted (whatever ended the earlier attempts: R07 Baseline B's first
-            # was a client_timeout).
+            # Information only since the owner's ruling of 30 Nov (decision-log 2.69): the last
+            # allowed attempt started because the one before it was an A3 schema_exhausted.
             last_allowed = MAX_RERUNS + 1 + st.extra_attempts
-            used_last = any(a.number == last_allowed for a in st.attempts)
-            if used_last and (last_allowed - 1) in a3_sx and item.key in known_items:
-                print(f"(already reported: {item.key} used its last re-run on A3)")
-            elif used_last and (last_allowed - 1) in a3_sx:
+            if any(a.number == last_allowed for a in st.attempts) and (last_allowed - 1) in a3_sx:
+                print(f"(info: {item.key} used its last allowed re-run after an A3 invalidation)")
+            # STOP (a): the item ENDS MISSING, every allowed attempt invalidated.
+            counted = st.counted()
+            if not st.done and counted and next_action(counted, st.extra_attempts) == "escalate":
                 signals.append(
-                    f"STOP SIGNAL: {item.key} used its last allowed re-run (attempt "
-                    f"{last_allowed}) because attempt {last_allowed - 1} was A3 schema_exhausted "
-                    f"({a3_exhausted} A3 invalidations in the item)"
+                    f"STOP SIGNAL (a): {item.key} ends MISSING: all {len(counted)} allowed "
+                    f"attempts invalidated ({a3_exhausted} by A3 schema_exhausted)"
                 )
+    # STOP (b): A3 invalidations on two or more NEW inputs after R07 (R13, R10, R07 are known).
     new_inputs = sorted(r for r, v in per_input.items() if v["invalidated"] and r not in known)
     if len(new_inputs) >= 2:
         signals.append(
-            f"STOP SIGNAL: A3 invalidations on {len(new_inputs)} new inputs: {new_inputs}"
+            f"STOP SIGNAL (b): A3 invalidations on {len(new_inputs)} new inputs after R07: "
+            f"{new_inputs}"
         )
     for rid, v in per_input.items():
         print(

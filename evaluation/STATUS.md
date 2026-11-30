@@ -10,9 +10,12 @@ ledger or the committed records, not from memory.
 
 ### A3 first tries, per input (owner, 2026-11-30; `scripts/a3_first_try_report.py`)
 
-Stop rule: STOP if an item uses its last allowed re-run because of A3 `schema_exhausted`, or A3
-invalidations appear on two or more NEW inputs. **Owner's ruling (30 Nov): no A3 amendment;** a
-first-try runaway or objection breach that the repair fixes is a normal result (decision-log 2.68).
+**Stop rule (replaced 30 Nov, decision-log 2.69):** stop and report only if (a) an item ends
+**missing** (every allowed attempt invalidated), or (b) A3 invalidations appear on **2+ new inputs
+after R07**. (The earlier rule, "an item uses its last allowed re-run because of A3
+schema_exhausted", stopped round 1 once, on R07 Baseline B, and is retired.) No A3 amendment in
+round 1 (2.68). **When round 1 ends, before round 2:** draft, not register, Amendment 7c for A3
+and send it with the evidence counts.
 R13 Proposed (11 Nov) and R10 Baseline B (today) had used their last re-run before the rule was
 set and are counted as already reported.
 

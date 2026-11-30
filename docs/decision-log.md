@@ -1197,6 +1197,9 @@ Record: `evaluation/dry_run/dryrun_20261107T101025Z.json`. Same throwaway (`bran
 ### 2.68 A3 first-try degeneration (owner's ruling, 30 November 2026)
 A3 first-try degeneration (repetition loops, objections > 3) observed under thinking level low; tracked, not amended mid-round; product-side guard deferred to after the evaluation. *(Owner: a first-try runaway or objection breach that the repair fixes is a normal result; logged per input in `evaluation/STATUS.md`; the stop rule is unchanged.)*
 
+### 2.69 Round 1 continues after R07 Baseline B; the A3 stop rule replaced; Amendment 7c to be drafted (owner's ruling, 30 November 2026)
+Round 1 continues unchanged (next R07 Baseline A, then R01). The A3 stop rule (stop when an item uses its last allowed re-run because of A3 `schema_exhausted`, which R07 Baseline B met) is **replaced** by: stop and report only if (a) an item ends **missing** (every allowed attempt invalidated), or (b) A3 invalidations appear on **two or more new inputs after R07**. When round 1 ends, and before anything in round 2, a draft (not registered) **Amendment 7c** for A3 goes to the owner with the evidence counts: (1) a streaming repetition guard that aborts a looping call into the normal repair path instead of a client timeout; (2) the repair prompt quotes the exact validator error; (3) no code-side truncation of content; (4) applies to all arms from round 2; round 1 unchanged.
+
 ### 2.19 Who approves the ten campaigns for 8 November
 The owner's instruction was to "approve them yourself first and record how many you revised". **The approver is a human (`Rules.md` T6;
 `approvals.approver_id` is a member holding the approver role): an AI cannot approve a campaign**, and a revise count produced by an AI reading would not be the human approver's
