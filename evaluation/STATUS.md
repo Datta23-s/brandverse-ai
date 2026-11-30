@@ -40,7 +40,11 @@ its A3 first try broke the objections limit again, the repair fixed it). It was 
 mid-run (a killed attempt is `interrupted` and uncounted); the driver's own halt stopped the batch
 when the item settled. **11 of 24 items done** (checkpoint); next would be R07 Baseline A, then
 R01. New inputs with A3 invalidations: 1 (R07), threshold 2. Calls: 149 non-refused in the
-evaluation DB, 11 strong (envelope 14 of 54). **Waiting for the owner's ruling.**
+evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue round 1.**
+
+**Per item since the restart (newest last):**
+- R07 Baseline A `a34819a9`: `awaiting_approval` (Baseline A runs no A3). R07 complete, 12 of 24.
+  Stop signals: none (new inputs with A3 invalidations after R07: none).
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
