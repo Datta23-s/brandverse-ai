@@ -77,6 +77,9 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
   *"…taking it easy taking a breather taking a break pausing stopping"*), the repair answered.
 - R16 Baseline A `ebb7c841`: `awaiting_approval` (no A3). **R16 complete:** 3 A3 first tries,
   2 failed at first, 0 invalidations. 21 of 24. Stop signals: none.
+- R22 Baseline B attempt 1 `ca713c8c`: invalidated `schema_exhausted` (A3, *objections 8 > 3*,
+  call and repair; Amendment 4). **R22 is the first new input after R07 with an A3 invalidation:
+  1 of the 2 that stop rule (b) needs.** The re-run waits 15 minutes (rule 2.70).
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
