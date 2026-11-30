@@ -39,6 +39,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, NoReturn, Protocol
 
+from app.core.infrastructure import RULING_ONLY_KINDS
 from app.evaluation.reruns import MAX_RERUNS, Attempt, next_action
 
 BASELINE_ARMS = ("baseline_a", "baseline_b")
@@ -197,6 +198,27 @@ class Checkpoint:
                 if not e.get("ruling") or int(e["extra_attempts"]) < 1:
                     raise ValueError(f"checkpoint: allowance for {e['item']} has no ruling")
                 st.extra_attempts += int(e["extra_attempts"])
+            elif kind == "reclassify":
+                # An OWNER's ruling (Amendment 7, corrections seq 4): an attempt that ENDED is
+                # reclassified as invalidated, with a kind only a ruling may set (instrument_defect;
+                # the classifier never returns it). It must name its ruling and an attempt that
+                # ended; nothing else can turn a result into an invalidation.
+                att = _attempt(st, e["attempt"])
+                if not e.get("ruling"):
+                    raise ValueError(f"checkpoint: reclassify of {e['item']} has no ruling")
+                if e.get("infrastructure_failure") not in RULING_ONLY_KINDS:
+                    raise ValueError(
+                        f"checkpoint: reclassify of {e['item']} to "
+                        f"{e.get('infrastructure_failure')!r}: only a ruling-only kind "
+                        f"({sorted(RULING_ONLY_KINDS)}) may be set by reclassification"
+                    )
+                if att.outcome not in ("parked", "ended"):
+                    raise ValueError(
+                        f"checkpoint: reclassify of {e['item']} attempt {e['attempt']}: it ended "
+                        f"{att.outcome!r}, and only a result (parked or ended) is reclassified"
+                    )
+                att.outcome = "invalidated"
+                att.infrastructure_failure = e["infrastructure_failure"]
         return states
 
 
