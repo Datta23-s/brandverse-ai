@@ -83,6 +83,12 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
 - R22 Baseline B attempt 2 `c886be1a`: started 13:56:22 (after the 15-minute wait),
   `awaiting_approval`; A3 first try *objections 7 > 3*, fixed by the repair. 22 of 24. Stop
   signals: none (new inputs after R07: R22 only). Left: R22 Proposed, R22 Baseline A.
+- **HELD 14:10 UTC: the laptop is on battery (45%, discharging).** The restart's worker stalled
+  after "database reachable" and never became ready (driver gave up after 210 s; no attempt begun,
+  checkpoint and DB unchanged). Its orphaned process was stopped. Same rule as this morning: no
+  model call on battery. **Plug the laptop in**, then the next step is exactly:
+  `cd backend && uv run python -u -m scripts.evaluation_generate --wave round:1` (runs R22
+  Proposed and R22 Baseline A), then fill the 7c draft's counts and send it.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
