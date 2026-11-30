@@ -55,6 +55,15 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
 - R04 Baseline B `1f7661b3`: `awaiting_approval`; A3 first try ok. 17 of 24. Stop signals: none.
 - R04 Baseline A attempt 1 `05784e8a`: invalidated `provider_unavailable` (3 consecutive 503s on
   A7's Standard extraction, breaker opened; Amendment 2); re-run `afdba260` started. Not A3.
+- **STOPPED 30 Nov 13:02 UTC on stop rule (a): R04 Baseline A ENDS MISSING.** All three allowed
+  attempts invalidated on infrastructure, all inside one provider outage, about 2 minutes apart:
+  att 1 `05784e8a` (13:00:27) `provider_unavailable`, 3 consecutive 503s on A7's Standard
+  extraction, breaker; att 2 `afdba260` (13:00:43) `client_timeout`, A7's Standard extraction
+  (60 s, not streamed) after a 503 on the copy call; att 3 `518c6c2a` (13:01:50)
+  `provider_unavailable`, 3 consecutive 503s at step 10, breaker. The driver escalated it and
+  re-ran nothing. **Not A3.** 17 of 24 settled, R04 Baseline A missing; not started: R16 ×3,
+  R22 ×3. Calls: 190 non-refused in the evaluation DB, 11 strong (envelope 14 of 54). **Waiting
+  for the owner's ruling.**
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
