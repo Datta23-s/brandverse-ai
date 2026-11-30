@@ -194,6 +194,21 @@ infrastructure failure has no primary result and is reported as such, never drop
 
 **The retest before round 1 resumes.** The strong-tier claim extraction only (A3 passed), the same replay, one attempt (envelope 13 of 54). It passes only if it ends with finish reason **`stop`**, under **4096** output tokens and under **150 s**; output tokens, reasoning tokens and duration are reported. Round 1 does not resume, and `10659afa`'s rows are not touched, until the owner confirms.
 
+#### Amendment 7b (2026-11-30): the claim extraction runs on the Standard tier in every arm
+
+*Pre-registration amendment, dated 30 November 2026. **The owner delegated this decision on 2026-11-30**: the owner's pre-made ruling 4 of that day said that if the Amendment 7a retest failed, claim extraction moves to the Standard tier for every arm; the retest failed, and this text records the change that ruling fixed in advance. Made after round 1's outcomes were seen, and says so; its justification rests only on properties of the instrument that are the same in every arm. Append-only: Amendments 7 and 7a are not edited.*
+
+**Why.** The strong-tier claim extraction has not produced one valid answer: 0 of 11 strong calls in round 1 ended `ok`, and three smoke calls after Amendment 7 failed (29 November: `length`, 4082 output tokens of which 3929 reasoning; 30 November: a 150 s `client_timeout` with no answer, then a 503 mid-stream after 143 s; `corrections.jsonl` seq 5, 6, 8). The Standard tier does the same task, with the same prompt (`claim_extract@v3`), in at most 277 output tokens across round 1, every call `ok`.
+
+**The amendment.**
+1. In the evaluation, step 11's claim extraction (`app/core/claim_classifier.extract_statements`, called as A7) runs on the **Standard tier for every request and every arm**, regulated sector included, with the Standard extraction's existing limits: cap 2048, the default 60 s timeout, no thinking level, not streamed. These are the settings every non-regulated run in round 1 already used, so the extraction of the remaining runs matches that of the completed ones. It is set by the evaluation worker only (`CLAIM_EXTRACTION_TIER=standard`, refused by configuration unless `EVALUATION_RUN` is set).
+2. **The product rule is unchanged.** `Rules.md` T4 (regulated claim verification on the strong tier) still governs the product; the evaluation departs from it by this amendment, identically in every arm, and the report states the departure wherever the claim gate's results are reported.
+3. **The strong tier is no longer used by the evaluation.** The 54-call envelope stands at 14 spent and its guard stays in place; it should never be reached.
+4. **Unchanged:** A3 keeps Amendment 7/7a's settings (cap 4096, thinking level `low`, 150 s) and streams, as do any calls still made on the strong tier outside the evaluation. Amendments 2, 4, 6, 7 and 7a stand; every past classification stands, `10659afa`'s invalidation (seq 4, applied seq 7) included.
+5. **Instrument logging, recorded here because it now applies to the remaining runs:** the long call sites stream and record what a cut-off call had produced (owner's instruction of 30 November, decision-log 2.66, migration 0050). It changes how A3 is requested, identically in every arm, and nothing about what is measured.
+
+**Scope.** All remaining runs of round 1 and every later round, all arms.
+
 #### Registration 2 of the run order (2026-11-09): the evaluation is 8 brands x 3 campaigns; B09 and B10 are excluded
 
 *A new dated registration, not an edit. Registration 1 (5 November, 10 brands, 30 requests, 90 runs) is superseded in the open: its figures, brand order and order-line hash stay in `evaluation/run_order.yaml` beside the new ones.*
