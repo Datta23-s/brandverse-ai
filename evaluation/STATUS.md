@@ -8,6 +8,29 @@ ledger or the committed records, not from memory.
 
 ## 2026-11-30
 
+### A3 first tries, per input (owner, 2026-11-30; `scripts/a3_first_try_report.py`)
+
+Stop rule: STOP if an item uses its last allowed re-run because of A3 `schema_exhausted`, or A3
+invalidations appear on two or more NEW inputs. A3 is not amended here; the owner rules.
+R13 Proposed (11 Nov) and R10 Baseline B (today) had used their last re-run before the rule was
+set and are counted as already reported.
+
+**RUNAWAY LOOPS, SHOWN (the streamed tails):** two A3 first tries degenerated into repetition until
+the 4096 cap, each answered correctly by its repair:
+* R19 Proposed `58b30500`: 4079 tokens, 31,961 chars (about 8 chars/token), tail *"…perhaps maybe
+  potentially conceivably feasibly plausibly practicably usefully practically…"*;
+* R10 Proposed att 1: 4079 tokens, 27,630 chars, tail *"…shoes limits footwear limits traffic
+  limits daily"*.
+
+| Input | A3 first tries | Invalid at first | Reasons | A3 invalidations |
+|---|---|---|---|---|
+| R13 | 5 | 2 | not in kept logs (11 Nov, old cap) | Proposed att 1, 2 (known) |
+| R19 | 5 | 3 | B-B att 3: not in kept logs (11 Nov); B-B att 4: objections 4 > 3; Proposed: runaway at cap | none |
+| R10 | 4 | 3 | B-B att 1, 2: objections 7 > 3 (call and repair); Proposed: runaway at cap | B-B att 1, 2 (known) |
+| R07 | 3 | 0 | — | none |
+
+**Stop signals:** none new (inputs with new A3 invalidations: none).
+
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
   (supersedes `10659afa`), Baseline B extra attempt `1e054775`, Proposed `58b30500`: all
