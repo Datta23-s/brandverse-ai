@@ -96,6 +96,7 @@ def worker_env(url: str, budget: Path) -> dict[str, str]:
         "PIPELINE_AGENTS": "real",
         "RESEARCH_SNAPSHOT_DIR": str(STORE),
         "MAX_LLM_CALLS_PER_RUN": "20",
+        "CLAIM_EXTRACTION_TIER": "standard",  # Amendment 7b, as the real driver
         "LLM_ALLOW_STRONG_TIER": "false",
         "LLM_STRONG_TIER_ORG_ID": "",
         "EVALUATION_BUDGET_PATH": str(budget),

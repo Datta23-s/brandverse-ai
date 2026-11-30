@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     # START without a research-step timeout inside the range below (owner, 2026-11-06): a runbook
     # step is a thing forgotten at 2 am; a refusal is not.
     evaluation_run: bool = False
+    # AMENDMENT 7b (2026-11-30; the owner delegated this decision): the evaluation's step-11 claim
+    # extraction runs on the Standard tier for every arm. "by_rule" is Rules.md T4 (the product's
+    # rule: regulated output on the strong tier); "standard" is refused unless EVALUATION_RUN is
+    # set, so the departure can never reach a production worker.
+    claim_extraction_tier: Literal["by_rule", "standard"] = "by_rule"
     # Cap torch's intra-op threads in the worker, set BEFORE the encoder loads (hypothesis, stage-2
     # interim 2026-11-04: torch threads multiplying against the extraction pool starve the loop).
     # None: torch's default (all cores). Environment OMP_NUM_THREADS / MKL_NUM_THREADS are set by
@@ -266,6 +271,11 @@ class Settings(BaseSettings):
                     f"{high:.0f} s the research step plus the model calls after it can no longer "
                     f"fit inside WORKER_JOB_TIMEOUT_S ({self.worker_job_timeout_s} s)"
                 )
+        if self.claim_extraction_tier != "by_rule" and not self.evaluation_run:
+            raise ValueError(
+                f"CLAIM_EXTRACTION_TIER={self.claim_extraction_tier} departs from Rules.md T4 and "
+                "is allowed only for an evaluation worker (EVALUATION_RUN=true; Amendment 7b)"
+            )
         if self.evaluation_run and self.pipeline_agents == "real":
             # Without a snapshot the pipeline installs a research function that REFUSES live
             # search, so every D1 and D2 run (Baseline B and the Proposed arm) would fail. A

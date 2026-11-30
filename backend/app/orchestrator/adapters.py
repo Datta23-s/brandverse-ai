@@ -83,12 +83,24 @@ class PageEvidence:
             return None
 
 
-def classifier_extractor(gateway: LLMGateway, prompts: PromptLibrary) -> ExtractStatements:
+AMENDMENT_7B_REASON = "claim extraction, Standard tier for every arm (evaluation Amendment 7b)"
+
+
+def classifier_extractor(
+    gateway: LLMGateway, prompts: PromptLibrary, *, standard_only: bool = False
+) -> ExtractStatements:
     """Step 11's extraction over the claim classifier (`claim_extract@v1`). The call is made as A7,
-    in the step's own execution, so a re-run of the step is told apart in the call log."""
+    in the step's own execution, so a re-run of the step is told apart in the call log.
+
+    `standard_only` is the evaluation's Amendment 7b (`Settings.claim_extraction_tier`): every
+    extraction on the Standard tier, regulated sector included, with the route reason saying why.
+    Without it the tier is Rules.md T4's (`claim_classifier.classifier_tier`)."""
+    tier = (Tier.STANDARD, AMENDMENT_7B_REASON) if standard_only else None
 
     async def run(ctx: AgentContext, copy: Mapping[str, str]) -> list[Statement]:
-        return await extract_statements(gateway, prompts, ctx.call_context("A7"), copy, ctx.truth)
+        return await extract_statements(
+            gateway, prompts, ctx.call_context("A7"), copy, ctx.truth, tier=tier
+        )
 
     return run
 

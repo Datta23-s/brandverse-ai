@@ -46,6 +46,8 @@ REDIS_URL = "redis://127.0.0.1:6379/12"
 SNAPSHOT = Path("C:/BrandverseData/evaluation-snapshot")
 OUT_DIR = REPO / "evaluation" / "generation"
 SCRATCH = Path(tempfile.gettempdir()) / "brandverse_generation"
+# Amendment 7b (docs/evaluation-plan.md): the evaluation worker's claim-extraction tier.
+CLAIM_EXTRACTION_TIER = "standard"
 CHECKPOINT = Path("C:/BrandverseData/evaluation-runs/generation-checkpoint.jsonl")
 
 # The registration must precede the first call, provably: these are committed and unmodified or the
@@ -154,11 +156,12 @@ def worker_env(url: str) -> dict[str, str]:
         "RESEARCH_STEP_TIMEOUT_S": "900",
         "WORKER_JOB_TIMEOUT_S": "1920",  # Amendment 7: 900 + 4 x 150 + 7 x 60
         "MAX_LLM_CALLS_PER_RUN": "20",
-        # The strong tier is reachable for the regulated brand's step-11 claim check (T4). The
-        # per-organisation cap cannot be used here: it requires the organisation to be is_practice
-        # and no evaluation organisation is, so the 20/day provider limit is a SCHEDULING matter
-        # (decision-log 2.58), not an enforced one.
-        "LLM_ALLOW_STRONG_TIER": "true",
+        # AMENDMENT 7b (2026-11-30, owner-delegated): step 11's claim extraction runs on the
+        # Standard tier for every arm, so the evaluation makes no strong-tier call at all, and the
+        # strong tier is CLOSED to the worker: a call that still routed there would be refused
+        # loudly instead of spending the envelope quietly.
+        "CLAIM_EXTRACTION_TIER": CLAIM_EXTRACTION_TIER,
+        "LLM_ALLOW_STRONG_TIER": "false",
         "LLM_STRONG_TIER_ORG_ID": "",
         "PYTHONUNBUFFERED": "1",
     }
@@ -278,8 +281,15 @@ def build_strong_guard(url: str):  # type: ignore[no-untyped-def]
             row = c.execute(_NEXT_RESET_SQL, {"zone": zone}).fetchone()
         return row[0]  # type: ignore[index,no-any-return]
 
+    # Amendment 7b: with the extraction on the Standard tier no request touches the strong tier, so
+    # the guard refuses nothing (the envelope and quota checks stay, for any later change).
+    touches = (
+        (lambda rid: False)
+        if CLAIM_EXTRACTION_TIER == "standard"
+        else (lambda rid: rid in regulated)
+    )
     return strong_guard(
-        touches_strong=lambda rid: rid in regulated,
+        touches_strong=touches,
         made_today=made_today,
         rpd=model.rate_limits.rpd,
         worst_case=worst_case_strong_calls_per_run(settings.max_revision_rounds),

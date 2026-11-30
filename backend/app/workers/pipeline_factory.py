@@ -208,7 +208,9 @@ async def open_pipeline(
             research=research,
             agents=agents,
             write_memory=writeback_step(pool, TimedEncoder(encoder, "encoder_writeback_ms")),
-            extract_statements=classifier_extractor(gateway, prompts),
+            extract_statements=classifier_extractor(
+                gateway, prompts, standard_only=settings.claim_extraction_tier == "standard"
+            ),
             lexicon=load_superlatives("v1"),
             today=today,
             evidence=evidence,
