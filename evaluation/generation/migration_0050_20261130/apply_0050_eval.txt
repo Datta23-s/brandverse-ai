@@ -1,0 +1,25 @@
+mode: APPLY (commit)
+migration sha256: f5419d748beeb497f27c2a10132ddf116698501a67933779a1465ed24068c09e
+commit: 683cb13
+target: ('brandverse_evaluation', IPv4Address('172.17.0.2'), 5432, 'PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit')
+before: runs, llm_calls, strong spent = (9, 62, 11)
+catalog changes made by 0050:
+  + ('col', 'partial', 'jsonb YES')
+  + ('con', 'llm_calls_partial_check', "CHECK (((partial IS NULL) OR ((jsonb_typeof(partial) = 'object'::text) AND (pg_column_size(partial) <= 4096) AND (COALESCE(length((partial ->> 'answer_tail'::text)), 0) <= 500) AND (COALESCE(length((partial ->> 'reasoning_tail'::text)), 0) <= 500))))")
+  + ('grant', 'anon:partial', 'REFERENCES')
+  + ('grant', 'anon:partial', 'SELECT')
+  + ('grant', 'authenticated:partial', 'REFERENCES')
+  + ('grant', 'authenticated:partial', 'SELECT')
+  + ('grant', 'postgres:partial', 'INSERT')
+  + ('grant', 'postgres:partial', 'REFERENCES')
+  + ('grant', 'postgres:partial', 'SELECT')
+  + ('grant', 'postgres:partial', 'UPDATE')
+  + ('grant', 'service_role:partial', 'REFERENCES')
+  + ('grant', 'service_role:partial', 'SELECT')
+partial column: ('jsonb', 'YES')
+llm_calls_partial_check: ("CHECK (((partial IS NULL) OR ((jsonb_typeof(partial) = 'object'::text) AND (pg_column_size(partial) <= 4096) AND (COALESCE(length((partial ->> 'answer_tail'::text)), 0) <= 500) AND (COALESCE(length((partial ->> 'reasoning_tail'::text)), 0) <= 500))))",)
+existing rows: (62,)
+existing rows with a partial (must be 0): (0,)
+exercise_0050: passed
+COMMITTED
+after: runs, llm_calls, strong spent = (9, 62, 11)
