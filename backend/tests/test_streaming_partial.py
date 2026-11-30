@@ -18,7 +18,7 @@ from app.llm.gateway import LLMGateway
 from app.llm.registry import Tier
 from app.llm.streaming import REASONING_CHANNEL, TAIL_CHARS, StreamCapture
 from tests.llm_fakes import FakeCompletion, FakeStream, judge, reply, stream_chunk
-from tests.test_provider_unavailable import OK, Verdict, gateway, new_ctx, outcomes
+from tests.test_provider_unavailable import OK, Verdict, gateway, new_ctx, outcomes, unavailable
 
 pytestmark = pytest.mark.anyio
 
@@ -113,6 +113,41 @@ async def test_a_stream_broken_mid_answer_is_an_error_that_keeps_what_had_arrive
         await streamed(gw)
     row = only_row(ledger)
     assert row["outcome"] == "error" and row["partial"]["answer_tail"] == '{"supp'
+
+
+async def test_a_5xx_mid_stream_is_provider_unavailable_and_keeps_what_had_arrived() -> None:
+    """Retest 2 (30 November): a 503 arrived mid-stream after 143 s and no partial was kept,
+    because only the timeout and error paths recorded one."""
+    completion = FakeCompletion(
+        FakeStream(stream_chunk(reasoning="weighing"), then=unavailable(503)),
+        FakeStream(stream_chunk(content=OK, finish="stop", usage=usage(9))),
+    )
+    gw, ledger, _ = gateway(completion)
+    await streamed(gw)
+    first = ledger.rows[min(ledger.rows)]
+    assert first["outcome"] == "provider_unavailable"
+    assert first["partial"]["reasoning_tail"] == "weighing"
+
+
+def test_every_ledger_finish_in_the_gateway_passes_partial() -> None:
+    """No cut-off path may be missed again: every `self._ledger.finish(` call in the gateway
+    passes `partial=` (the normal path passes the attempt's own)."""
+    import inspect
+    import re
+
+    from app.llm import gateway as gateway_module
+
+    source = inspect.getsource(gateway_module)
+    calls = [m.start() for m in re.finditer(r"self\._ledger\.finish\(", source)]
+    # ok/invalid_output, rate_limited, provider_unavailable, client_timeout, error
+    assert len(calls) == 5
+    for start in calls:
+        depth, end = 0, start
+        for end in range(source.index("(", start), len(source)):
+            depth += {"(": 1, ")": -1}.get(source[end], 0)
+            if depth == 0:
+                break
+        assert "partial=" in source[start:end], source[start : start + 120]
 
 
 async def test_a_call_that_is_not_streamed_sends_no_streaming_parameters() -> None:

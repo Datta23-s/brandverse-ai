@@ -569,6 +569,7 @@ class LLMGateway:
                             latency_ms=None,
                             rate_limit_wait_ms=int(waited_s * 1000),
                             error_text=redact_error_text(e, secret=self._api_key),
+                            partial=partial_of(capture),
                         )
                         raise LLMRateLimited(
                             f"{model.id}: still rate-limited after {rate_limit_waits} waits "
@@ -597,6 +598,8 @@ class LLMGateway:
                 raise
             except BaseException as e:
                 if isinstance(e, Exception) and is_provider_unavailable(e):
+                    # A 5xx can arrive MID-STREAM (retest 2, 30 Nov: after 143 s): keep what had
+                    # arrived, as on every other cut-off path.
                     await asyncio.shield(
                         self._ledger.finish(
                             call_id,
@@ -607,6 +610,7 @@ class LLMGateway:
                             latency_ms=None,
                             rate_limit_wait_ms=int(waited_s * 1000),
                             error_text=redact_error_text(e, secret=self._api_key),
+                            partial=partial_of(capture),
                         )
                     )
                     unavailable_attempts += 1
