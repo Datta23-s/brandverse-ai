@@ -89,6 +89,11 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
   model call on battery. **Plug the laptop in**, then the next step is exactly:
   `cd backend && uv run python -u -m scripts.evaluation_generate --wave round:1` (runs R22
   Proposed and R22 Baseline A), then fill the 7c draft's counts and send it.
+- Plugged in; worker ready at once (14:12). R22 Proposed att 1 `51b7841a`: `schema_exhausted`
+  (A3, *objections 7 > 3*, call and repair); att 2 `b38bb797` started 14:31:10 (after the
+  15-minute wait), `awaiting_approval`; its A3 first try had **319 objections** (a loop inside a
+  JSON list), fixed by the repair. R22 still the only new input after R07 with A3 invalidations.
+  23 of 24. Left: R22 Baseline A.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
