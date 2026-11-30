@@ -20,3 +20,15 @@ ledger or the committed records, not from memory.
   dies mid-call spends the call without writing its record, and the throwaway database that held
   the row is recreated by the next smoke run. Zero-call preparation continues meanwhile. **Plug
   the laptop in** and the retest runs next.
+- **Zero-call preparation found two things round 1 needs before it can resume** (whatever the
+  retest shows):
+  1. Migration **0050** applied to `brandverse_evaluation` (rolled-back dry run, then apply, as for
+     0049). Without it every ledger write fails: the `partial` column does not exist there.
+  2. **Corrections seq 4 applied** (it is still marked `applied_to_checkpoint: false`):
+     `10659afa` is recorded `parked` in the driver's checkpoint and `awaiting_approval` in `runs`,
+     so the driver treats it as done and would not re-run it; R19 Baseline B has 3 invalidated
+     attempts and no allowance event, so the driver would escalate it again. Needed: an
+     owner-ruling-only `reclassify` checkpoint event (instrument_defect), the `runs` row marked
+     failed with the ruling and its previous status kept, and an `allowance` event (1) for
+     R19 Baseline B. No approval exists on `10659afa`'s campaign; the rating sheet selects by run
+     status, so the update removes it from rating, as the ruling intends.
