@@ -68,6 +68,11 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
   the checkpoint 13:13 UTC (corrections seq 10, 11). **New operational rule:** a re-run waits 15
   minutes after an infrastructure invalidation (driver 35cbbba, tested). Round 1 resumes: R04
   Baseline A's extra attempt (after its wait), then R16 and R22.
+- R04 Baseline A extra attempt `31cd4b31`: started **13:32:32 UTC exactly** (the allowance's
+  not_before), `awaiting_approval`, supersedes `518c6c2a`. **R04 complete: a result, not missing.**
+- R16 Proposed `fbd4caf0`: `awaiting_approval`; A3 first try ran into a loop (*`,"channels0"`
+  repeated*, 7,233 chars kept) and was cut by a 503; the retry answered. 19 of 24. Stop signals:
+  none (new inputs with A3 invalidations after R07: none).
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
