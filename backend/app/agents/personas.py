@@ -22,6 +22,7 @@ from app.agents.outputs import CustomerOutput, Persona
 from app.core.call_budget import (
     LONG_CALL_MAX_OUTPUT_TOKENS,
     LONG_CALL_REASONING_EFFORT,
+    LONG_CALL_STREAM,
     LONG_CALL_TIMEOUT_S,
 )
 from app.core.claim_classifier import claims_block, truth_context
@@ -90,6 +91,7 @@ class PersonaAnalyst:
             max_output_tokens=MAX_OUTPUT_TOKENS,
             timeout_s=LONG_CALL_TIMEOUT_S,
             reasoning_effort=LONG_CALL_REASONING_EFFORT,
+            stream=LONG_CALL_STREAM,
         )
         return CustomerOutput(
             personas=[

@@ -20,6 +20,8 @@ import litellm  # noqa: E402 — must follow the environment switch above
 litellm.suppress_debug_info = True
 
 acompletion = litellm.acompletion
+# Counts a streamed call's partial text when it is cut off (app/llm/streaming.py): an estimate.
+token_counter = litellm.token_counter
 from litellm.exceptions import (  # noqa: E402
     APIConnectionError,
     BadGatewayError,
@@ -37,4 +39,5 @@ __all__ = [
     "ServiceUnavailableError",
     "Timeout",
     "acompletion",
+    "token_counter",
 ]

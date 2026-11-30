@@ -36,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.call_budget import (
     LONG_CALL_MAX_OUTPUT_TOKENS,
     LONG_CALL_REASONING_EFFORT,
+    LONG_CALL_STREAM,
     LONG_CALL_TIMEOUT_S,
 )
 from app.core.gates import (
@@ -108,6 +109,7 @@ class ExtractionLimits:
     max_output_tokens: int
     timeout_s: float | None  # None: the gateway's default
     reasoning_effort: str | None  # None: none passed (the provider's default level)
+    stream: bool = False  # streamed: a cut-off records what had arrived
 
 
 def extraction_limits(tier: Tier) -> ExtractionLimits:
@@ -118,7 +120,10 @@ def extraction_limits(tier: Tier) -> ExtractionLimits:
     "low", replacing a budget LiteLLM never sent."""
     if tier is Tier.STRONG:
         return ExtractionLimits(
-            LONG_CALL_MAX_OUTPUT_TOKENS, LONG_CALL_TIMEOUT_S, LONG_CALL_REASONING_EFFORT
+            LONG_CALL_MAX_OUTPUT_TOKENS,
+            LONG_CALL_TIMEOUT_S,
+            LONG_CALL_REASONING_EFFORT,
+            LONG_CALL_STREAM,
         )
     return ExtractionLimits(STANDARD_EXTRACTION_MAX_OUTPUT_TOKENS, None, None)
 
@@ -147,6 +152,7 @@ async def extract_statements(
         max_output_tokens=limits.max_output_tokens,
         timeout_s=limits.timeout_s,
         reasoning_effort=limits.reasoning_effort,
+        stream=limits.stream,
     )
     return [Statement(s.quote, s.claim_id, s.labelled_deduction) for s in extracted.statements]
 

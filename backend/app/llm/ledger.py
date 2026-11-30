@@ -31,10 +31,11 @@ database, AI Studio) are invisible to it.
 import logging
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from psycopg import AsyncConnection
+from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
 from app.errors import (
@@ -351,15 +352,17 @@ class CallLedger:
         finish_reason: str | None = None,
         reasoning_tokens: int | None = None,
         error_text: str | None = None,
+        partial: dict[str, Any] | None = None,
     ) -> None:
         """Close a pending row. AMENDMENT 7 (migration 0049): how the call ended is recorded with
         it, the finish reason and reasoning tokens as the provider reports them, and a failure's
-        text already redacted by the gateway (`gateway.redact_error_text`)."""
+        text already redacted by the gateway (`gateway.redact_error_text`). Migration 0050: a
+        streamed call that was CUT OFF also records what had arrived (`app/llm/streaming.py`)."""
         async with self._pool.connection() as conn, conn.transaction():
             cur = await conn.execute(
                 "update public.llm_calls set outcome = %s, input_tokens = %s, output_tokens = %s, "
                 "cost_usd = %s, latency_ms = %s, rate_limit_wait_ms = %s, finish_reason = %s, "
-                "reasoning_tokens = %s, error_text = %s, finished_at = now() "
+                "reasoning_tokens = %s, error_text = %s, partial = %s, finished_at = now() "
                 "where id = %s and outcome = 'pending'",
                 (
                     outcome,
@@ -371,6 +374,7 @@ class CallLedger:
                     finish_reason,
                     reasoning_tokens,
                     error_text,
+                    None if partial is None else Jsonb(partial),
                     call_id,
                 ),
             )

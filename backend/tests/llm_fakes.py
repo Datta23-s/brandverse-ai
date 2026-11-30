@@ -60,6 +60,45 @@ def rate_limit(retry_delay: str | None = "7s") -> Exception:
     return _litellm.RateLimitError(body, llm_provider="gemini", model="gemini/test")
 
 
+def stream_chunk(
+    *,
+    content: str | None = None,
+    reasoning: str | None = None,
+    finish: str | None = None,
+    usage: Any = None,
+) -> Any:
+    """One streamed chunk in LiteLLM's shape: `choices[0].delta.content` / `.reasoning_content`,
+    `choices[0].finish_reason`, and `usage` on the last chunk."""
+    from types import SimpleNamespace
+
+    delta = SimpleNamespace(content=content, reasoning_content=reasoning)
+    return SimpleNamespace(
+        choices=[SimpleNamespace(delta=delta, finish_reason=finish)], usage=usage
+    )
+
+
+class FakeStream:
+    """A scripted streamed answer: yields its chunks, sleeping `gap_s` before each (to drive the
+    whole-call deadline), and raises `then` after the last one if given (a stream broken
+    mid-answer)."""
+
+    def __init__(self, *chunks: Any, gap_s: float = 0.0, then: BaseException | None = None):
+        self.chunks, self.gap_s, self.then = list(chunks), gap_s, then
+
+    def __aiter__(self) -> Any:
+        return self._gen()
+
+    async def _gen(self) -> Any:
+        import asyncio
+
+        for chunk in self.chunks:
+            if self.gap_s:
+                await asyncio.sleep(self.gap_s)
+            yield chunk
+        if self.then is not None:
+            raise self.then
+
+
 class FakeCompletion:
     """Scripted provider: each call takes the next item (a response, or an exception to raise)."""
 
@@ -74,6 +113,17 @@ class FakeCompletion:
         item = self.script.pop(0)
         if isinstance(item, BaseException):
             raise item
+        if kwargs.get("stream") and not hasattr(item, "__aiter__"):
+            # A streamed request for a scripted plain reply: a real provider streams the same
+            # answer, so deliver it as one chunk carrying its finish reason and usage.
+            choice = item.choices[0]
+            return FakeStream(
+                stream_chunk(
+                    content=choice.message.content,
+                    finish=getattr(choice, "finish_reason", None) or "stop",
+                    usage=getattr(item, "usage", None),
+                )
+            )
         return item
 
 

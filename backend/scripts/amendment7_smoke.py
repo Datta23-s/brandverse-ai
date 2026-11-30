@@ -291,7 +291,8 @@ def ledger_rows(url: str, run: str) -> list[dict[str, Any]]:
     with psycopg.connect(url) as c:
         cur = c.execute(
             "select model, tier, agent_id, prompt_id, prompt_version, outcome, finish_reason, "
-            "input_tokens, output_tokens, reasoning_tokens, latency_ms, error_text, created_at "
+            "input_tokens, output_tokens, reasoning_tokens, latency_ms, error_text, partial, "
+            "created_at, finished_at "
             "from public.llm_calls where run_id = %s order by created_at, id",
             (run,),
         )
@@ -313,11 +314,24 @@ def verdict(rows: list[dict[str, Any]]) -> tuple[bool, str]:
         and r["latency_ms"] is not None
         and r["latency_ms"] < LONG_CALL_TIMEOUT_S * 1000
     )
+    wall = (
+        (r["finished_at"] - r["created_at"]).total_seconds()
+        if r.get("finished_at") and r.get("created_at")
+        else None
+    )
     why = (
         f"outcome {r['outcome']}, finish_reason {r['finish_reason']}, output {r['output_tokens']}"
         f" (cap {LONG_CALL_MAX_OUTPUT_TOKENS}), reasoning {r['reasoning_tokens']}, "
-        f"duration {r['latency_ms']} ms (limit {LONG_CALL_TIMEOUT_S:.0f} s)"
+        f"duration {r['latency_ms']} ms provider / {wall} s wall "
+        f"(limit {LONG_CALL_TIMEOUT_S:.0f} s)"
     )
+    if (p := r.get("partial")) is not None:
+        why += (
+            f"; PARTIAL: {p['chunks']} chunks, answer {p['answer_chars']} chars "
+            f"(~{p['answer_tokens_est']} tokens), reasoning summaries {p['reasoning_chars']} chars "
+            f"(~{p['reasoning_tokens_est']} tokens); answer tail {p['answer_tail']!r}; "
+            f"reasoning tail {p['reasoning_tail']!r}"
+        )
     return ok, why
 
 

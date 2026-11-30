@@ -51,6 +51,10 @@ def sequential_model_calls(max_revision_rounds: int) -> int:
 LONG_CALL_MAX_OUTPUT_TOKENS = 4096
 LONG_CALL_REASONING_EFFORT = "low"
 LONG_CALL_TIMEOUT_S = 150.0
+# Owner, 2026-11-30: the long call sites STREAM, so a call cut off by the timeout, a failure
+# mid-answer or the cap records what had arrived (app/llm/streaming.py, migration 0050). The whole
+# call stays bounded by LONG_CALL_TIMEOUT_S.
+LONG_CALL_STREAM = True
 
 
 def long_sequential_calls(max_revision_rounds: int) -> int:

@@ -260,6 +260,8 @@ LLM_CALLS_COLUMNS = {
     "step", "revision_round", "execution_id",
     # 0049 (Amendment 7): how the call ended; written only by the backend's gateway
     "finish_reason", "reasoning_tokens", "error_text",
+    # 0050: what a cut-off call had produced; written only by the backend's gateway
+    "partial",
 }  # fmt: skip
 
 

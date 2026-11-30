@@ -56,6 +56,7 @@ from app.llm.ledger import CallContext, CallLedger
 from app.llm.prompts import PromptLibrary, PromptRef, RenderedPrompt
 from app.llm.registry import ModelRegistry, Tier
 from app.llm.schema import provider_schema
+from app.llm.streaming import StreamCapture
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +88,9 @@ class _Attempt:
     # tokens it reports, both as given, None when the provider does not say.
     finish_reason: str | None = None
     reasoning_tokens: int | None = None
+    # A streamed call cut off by the cap (finish reason `length`): what it had produced
+    # (app/llm/streaming.py, migration 0050). None for every other call.
+    partial: dict[str, Any] | None = None
 
 
 # The ledger keeps an error's text (Amendment 7), never a secret: a Gemini error can quote the
@@ -106,14 +110,20 @@ _SECRET_PATTERNS = (
 )
 
 
-def redact_error_text(error: BaseException, *, secret: str | None = None) -> str:
-    """`Type: message` with every key-shaped value replaced by `[REDACTED]`, at most
-    ERROR_TEXT_MAX_CHARS. The gateway's own key is removed by value as well as by shape."""
-    text = f"{type(error).__name__}: {error}"
+def redact_text(text: str, *, secret: str | None = None) -> str:
+    """`text` with every key-shaped value replaced by `[REDACTED]`; the gateway's own key is
+    removed by value as well as by shape. Whitespace is left exactly as it was."""
     if secret:
         text = text.replace(secret, "[REDACTED]")
     for pattern in _SECRET_PATTERNS:
         text = pattern.sub(lambda m: m.group(1) + "[REDACTED]", text)
+    return text
+
+
+def redact_error_text(error: BaseException, *, secret: str | None = None) -> str:
+    """`Type: message` redacted (`redact_text`), whitespace collapsed, at most
+    ERROR_TEXT_MAX_CHARS."""
+    text = redact_text(f"{type(error).__name__}: {error}", secret=secret)
     text = " ".join(text.split())
     return text[:ERROR_TEXT_MAX_CHARS]
 
@@ -306,8 +316,12 @@ class LLMGateway:
         max_output_tokens: int = 1024,
         timeout_s: float | None = None,
         reasoning_effort: str | None = None,
+        stream: bool = False,
     ) -> M:
         """One request: the call, its provider-unavailable retries, and at most one repair.
+
+        `stream` streams the answer so a call CUT OFF (timeout, failure mid-answer, or the cap)
+        records what had arrived (`app/llm/streaming.py`); for the long call sites only.
 
         `timeout_s` overrides the gateway's default HTTP timeout for this request, and
         `reasoning_effort` passes a thinking level through LiteLLM's supported parameter (Amendment
@@ -330,6 +344,7 @@ class LLMGateway:
                 max_output_tokens=max_output_tokens,
                 timeout_s=timeout_s,
                 reasoning_effort=reasoning_effort,
+                stream=stream,
                 seen=seen,
             )
         except BaseException as e:
@@ -348,6 +363,7 @@ class LLMGateway:
         max_output_tokens: int,
         timeout_s: float | None,
         reasoning_effort: str | None,
+        stream: bool,
         seen: list[str],
     ) -> M:
         messages = [{"role": "system", "content": prompt.system}] if prompt.system else []
@@ -364,6 +380,7 @@ class LLMGateway:
             seen,
             timeout_s=timeout_s,
             reasoning_effort=reasoning_effort,
+            stream=stream,
         )
         parsed, errors = _parse(schema, first.content)
         await self._finish(first, "ok" if parsed is not None else "invalid_output")
@@ -391,6 +408,7 @@ class LLMGateway:
             seen,
             timeout_s=timeout_s,
             reasoning_effort=reasoning_effort,
+            stream=stream,
         )
         parsed, errors = _parse(schema, second.content)
         await self._finish(second, "ok" if parsed is not None else "invalid_output")
@@ -413,6 +431,7 @@ class LLMGateway:
             rate_limit_wait_ms=attempt.wait_ms,
             finish_reason=attempt.finish_reason,
             reasoning_tokens=attempt.reasoning_tokens,
+            partial=attempt.partial,
         )
 
     async def _strong_tier_refusal(self, model_id: str, rpd: int, ctx: CallContext) -> str | None:
@@ -450,9 +469,23 @@ class LLMGateway:
         *,
         timeout_s: float | None = None,
         reasoning_effort: str | None = None,
+        stream: bool = False,
     ) -> _Attempt:
         model = self._registry.model(tier)
         call_timeout_s = self._timeout_s if timeout_s is None else timeout_s
+        # The streamed call's capture, kept OUTSIDE the request so a cut-off can still read it.
+        capture: StreamCapture | None = None
+
+        def partial_of(c: StreamCapture | None) -> dict[str, Any] | None:
+            if c is None or c.chunks == 0:
+                return None
+            return c.partial(
+                redact=lambda text: redact_text(text, secret=self._api_key),
+                count_tokens=lambda text: _litellm.token_counter(
+                    model=model.litellm_model, text=text
+                ),
+            )
+
         # AMENDMENT 7a: a thinking LEVEL through LiteLLM's supported parameter, never a budget
         # (LiteLLM 1.105.1 drops `thinking.budget_tokens` for Gemini 3+ models).
         thinking = {} if reasoning_effort is None else {"reasoning_effort": reasoning_effort}
@@ -487,29 +520,41 @@ class LLMGateway:
         async def one_request(call_id: int) -> tuple[Any, int]:
             """The call for ONE admitted row. A 429 is waited out and the same request re-sent,
             within the caps."""
-            nonlocal waited_s
+            nonlocal waited_s, capture
             rate_limit_waits = 0
+            request: dict[str, Any] = {
+                "model": model.litellm_model,
+                "messages": messages,
+                # Never the raw Pydantic schema: the plain, allow-listed form
+                # (app/llm/schema.py). The reply is still validated against `schema`.
+                "response_format": response_format(schema),
+                "max_tokens": max_output_tokens,
+                "timeout": call_timeout_s,
+                "api_key": self._api_key,
+                # No hidden retries: LiteLLM's and the HTTP client's are both off.
+                "num_retries": 0,
+                "max_retries": 0,
+                # Only when the locked prompt sets one; otherwise the provider's default.
+                **({} if temperature is None else {"temperature": temperature}),
+                # Only on Amendment 7's long call sites.
+                **thinking,
+            }
             while True:
                 started = self._clock()
                 try:
-                    response = await self._completion(
-                        model=model.litellm_model,
-                        messages=messages,
-                        # Never the raw Pydantic schema: the plain, allow-listed form
-                        # (app/llm/schema.py). The reply is still validated against `schema`.
-                        response_format=response_format(schema),
-                        max_tokens=max_output_tokens,
-                        timeout=call_timeout_s,
-                        api_key=self._api_key,
-                        # No hidden retries: LiteLLM's and the HTTP client's are both off.
-                        num_retries=0,
-                        max_retries=0,
-                        # Only when the locked prompt sets one; otherwise the provider's default.
-                        **({} if temperature is None else {"temperature": temperature}),
-                        # Only on Amendment 7's long call sites.
-                        **thinking,
-                    )
-                    return response, int((self._clock() - started) * 1000)
+                    if not stream:
+                        response = await self._completion(**request)
+                        return response, int((self._clock() - started) * 1000)
+                    # Streamed (the long call sites): the WHOLE call is bounded by the timeout,
+                    # because the HTTP timeout only bounds each wait between chunks.
+                    capture = StreamCapture()
+                    async with asyncio.timeout(call_timeout_s):
+                        chunks = await self._completion(
+                            **request, stream=True, stream_options={"include_usage": True}
+                        )
+                        async for chunk in chunks:
+                            capture.add(chunk)
+                    return capture.as_response(), int((self._clock() - started) * 1000)
                 except _litellm.RateLimitError as e:
                     delay = retry_delay_s(e)
                     if delay is None:
@@ -607,6 +652,7 @@ class LLMGateway:
                             latency_ms=None,
                             rate_limit_wait_ms=int(waited_s * 1000),
                             error_text=redact_error_text(e, secret=self._api_key),
+                            partial=partial_of(capture),
                         )
                     )
                     log.warning(
@@ -617,6 +663,7 @@ class LLMGateway:
                         f"{model.id}: no answer within the client timeout of {call_timeout_s:.0f} s"
                     ) from e
                 # Any other failure, cancellation included: complete the row, then propagate.
+                # A stream broken mid-answer keeps what had arrived.
                 await asyncio.shield(
                     self._ledger.finish(
                         call_id,
@@ -627,6 +674,7 @@ class LLMGateway:
                         latency_ms=None,
                         rate_limit_wait_ms=int(waited_s * 1000),
                         error_text=redact_error_text(e, secret=self._api_key),
+                        partial=partial_of(capture),
                     )
                 )
                 if isinstance(e, Exception):
@@ -649,6 +697,8 @@ class LLMGateway:
             wait_ms=int(waited_s * 1000),
             finish_reason=_finish_reason_of(response),
             reasoning_tokens=_reasoning_tokens_of(usage),
+            # Cut off by the cap: keep what it produced (a streamed call only).
+            partial=partial_of(capture) if _finish_reason_of(response) == "length" else None,
         )
 
 
