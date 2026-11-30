@@ -106,6 +106,12 @@ def main() -> int:
                         if finish == "length":
                             why += f" [cut at {out} tokens, {chars} chars; tail ...{tail!r}]"
                         row["reasons"].append(f"{item.arm} att {att.number}: {why}")
+                    elif outcome != "ok":
+                        # A first try that never answered (client_timeout, provider_unavailable,
+                        # error) failed at first too; the stream may have kept its tail.
+                        row["invalid"] += 1
+                        kept = f"; {chars} chars kept, tail ...{tail!r}" if chars else ""
+                        row["reasons"].append(f"{item.arm} att {att.number}: {outcome}{kept}")
                 if att.infrastructure_failure == "schema_exhausted" and firsts:
                     a3_exhausted += 1
                     row["invalidated"].append(f"{item.arm} att {att.number}")
