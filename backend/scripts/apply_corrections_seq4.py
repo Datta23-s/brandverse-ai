@@ -37,6 +37,7 @@ RULING = "Amendment 7 (docs/evaluation-plan.md), corrections.jsonl seq 4"
 RUN_A = "10659afa-cd7e-4527-aeb6-081ff953a2f5"
 ITEM_A, ITEM_B = "R19:baseline_a", "R19:baseline_b"
 KIND = "instrument_defect"
+APPLIED_RECORD = "evaluation/generation/corrections.jsonl seq 7"
 
 
 def planned_events(cp: Checkpoint) -> list[dict[str, Any]]:
@@ -100,6 +101,21 @@ def main() -> int:
             )
             if cur.rowcount != 1:
                 raise SystemExit("REFUSED: the guarded update matched no row; nothing changed")
+        # WHEN and WHERE it was applied, on the row itself (owner's question, 2026-11-30): the
+        # `runs` table has no updated_at, so `failure` carries the time of the checkpoint's own
+        # reclassify event (the moment of application, not the time of this run) and the record
+        # of application. Added only if absent; nothing already in `failure` is overwritten.
+        stamp = next(
+            e["at"] for e in Checkpoint(CHECKPOINT).events()
+            if e["event"] == "reclassify" and e["item"] == ITEM_A
+        )  # fmt: skip
+        provenance = {"applied_at": stamp, "applied_record": APPLIED_RECORD}
+        cur = c.execute(
+            "update runs set failure = %s::jsonb || failure where id = %s and status = 'failed' "
+            "and failure ->> 'ruling' = %s and not failure ? 'applied_at'",
+            (json.dumps(provenance), RUN_A, RULING),
+        )
+        print("runs provenance:", json.dumps(provenance) if cur.rowcount else "none (present)")
         c.commit()
     st = Checkpoint(CHECKPOINT).state()
     print(f"{ITEM_A}: done={st[ITEM_A].done} attempts={[a.outcome for a in st[ITEM_A].attempts]}")
