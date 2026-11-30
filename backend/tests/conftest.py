@@ -100,6 +100,16 @@ def _no_real_provider_or_encoder(
         monkeypatch.setattr(LocalEncoder, "load", classmethod(guarded_load))
 
 
+@pytest.fixture(autouse=True)
+def _no_real_rerun_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The driver's 15-minute re-run wait (decision-log 2.70) is real time; tests that re-run an
+    item would sleep it. Zeroed here; `tests/test_rerun_wait.py` checks the real value and the
+    wait itself with an explicit `rerun_wait_s` and a fake clock."""
+    from app.evaluation import generation
+
+    monkeypatch.setattr(generation, "RERUN_WAIT_S", 0.0)
+
+
 @pytest.fixture
 def anyio_backend() -> tuple[str, dict[str, Any]]:
     return ("asyncio", {"loop_factory": asyncio.SelectorEventLoop})

@@ -31,11 +31,12 @@ refused, whole, until every Proposed campaign of round N has its decision: that 
 are therefore the serialising step of the whole evaluation.
 """
 
+import asyncio
 import json
 import os
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, NoReturn, Protocol
 
@@ -43,6 +44,9 @@ from app.core.infrastructure import RULING_ONLY_KINDS
 from app.evaluation.reruns import MAX_RERUNS, Attempt, next_action
 
 BASELINE_ARMS = ("baseline_a", "baseline_b")
+# Owner's operational rule (2026-11-30, decision-log 2.70): a re-run waits 15 minutes after the
+# infrastructure invalidation it follows. Timing only, not an amendment.
+RERUN_WAIT_S = 900.0
 # One wave per campaign position, ALL THREE ARMS in the registered order (owner, 7 November 2026).
 # The registered order puts the three arms of a request adjacent so that a provider outage lands
 # across arms; waves of "all Baselines, then the Proposed rounds" (decision-log 2.48 item 6) put an
@@ -123,6 +127,7 @@ class Attempted:
     intent_at: str | None = None
     outcome: str | None = None  # parked | ended | invalidated | interrupted
     infrastructure_failure: str | None = None
+    ended_at: str | None = None  # the end event's own time (the re-run wait counts from it)
 
 
 @dataclass(slots=True)
@@ -130,6 +135,9 @@ class ItemState:
     attempts: list[Attempted] = field(default_factory=list)
     # An owner's allowance beyond the re-run cap (Amendment 7), from `allowance` events.
     extra_attempts: int = 0
+    # The earliest time an allowance lets the next attempt start (owner, 2026-11-30: R04
+    # Baseline A's extra attempt, not before 30 minutes after the last 503). ISO 8601, or None.
+    not_before: str | None = None
 
     @property
     def done(self) -> bool:
@@ -192,12 +200,17 @@ class Checkpoint:
                 att.run_id = att.run_id or e.get("run_id")
                 att.outcome = e["outcome"]
                 att.infrastructure_failure = e.get("infrastructure_failure")
+                att.ended_at = e.get("at")
             elif kind == "allowance":
                 # An OWNER's ruling (Amendment 7): attempts beyond the cap for this item only. It
                 # must name the ruling it rests on, so an allowance cannot appear from nowhere.
                 if not e.get("ruling") or int(e["extra_attempts"]) < 1:
                     raise ValueError(f"checkpoint: allowance for {e['item']} has no ruling")
                 st.extra_attempts += int(e["extra_attempts"])
+                if e.get("not_before"):
+                    t = datetime.fromisoformat(e["not_before"])  # an unreadable time fails here
+                    if st.not_before is None or t > datetime.fromisoformat(st.not_before):
+                        st.not_before = e["not_before"]
             elif kind == "reclassify":
                 # An OWNER's ruling (Amendment 7, corrections seq 4): an attempt that ENDED is
                 # reclassified as invalidated, with a kind only a ruling may set (instrument_defect;
@@ -220,6 +233,22 @@ class Checkpoint:
                 att.outcome = "invalidated"
                 att.infrastructure_failure = e["infrastructure_failure"]
         return states
+
+
+def rerun_wait(state: ItemState, wait_s: float, at: datetime) -> float:
+    """Seconds to wait before this item's re-run: until `wait_s` after its last invalidated
+    attempt ended (owner's operational rule, 2026-11-30: one outage must not consume every
+    allowed attempt in two minutes), and until any allowance's `not_before`, whichever is later.
+    Timing only: what the re-run does is unchanged."""
+    ends = [
+        datetime.fromisoformat(a.ended_at)
+        for a in state.attempts
+        if a.outcome == "invalidated" and a.ended_at
+    ]
+    targets = [max(ends) + timedelta(seconds=wait_s)] if ends else []
+    if state.not_before:
+        targets.append(datetime.fromisoformat(state.not_before))
+    return max([(t - at).total_seconds() for t in targets] + [0.0])
 
 
 def _attempt(st: ItemState, number: int) -> Attempted:
@@ -249,9 +278,16 @@ async def generate(
     *,
     stop_after: int | None = None,
     guard: Callable[[str], Awaitable[str | None]] | None = None,
+    rerun_wait_s: float | None = None,  # None: RERUN_WAIT_S, read at call time
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> Report:
     """Run (or resume) one wave. `stop_after` ends the invocation after that many NEW starts, for
     tests that simulate a batch that did not finish; the checkpoint is what carries on.
+
+    A re-run after an infrastructure invalidation waits `rerun_wait_s` from that attempt's END
+    (owner's operational rule, 2026-11-30, decision-log 2.70), and no earlier than an allowance's
+    `not_before`; both are read from the checkpoint, so a restarted driver keeps them.
 
     `guard(request_id)` is asked BEFORE an attempt is begun (before its `intent` is written, so a
     refusal leaves no half-started attempt in the checkpoint). A reason string stops the batch with
@@ -308,6 +344,9 @@ async def generate(
             is_rerun = any(a.outcome == "invalidated" for a in state.attempts)
             if not is_rerun and stop_after is not None and started_now >= stop_after:
                 return report  # counts ITEMS begun; a re-run of the item in hand is not a new item
+            wait_s = RERUN_WAIT_S if rerun_wait_s is None else rerun_wait_s
+            if is_rerun and (wait := rerun_wait(state, wait_s, now())) > 0:
+                await sleep(wait)
             if guard is not None and (why := await guard(item.request_id)) is not None:
                 raise GenerationStopped(f"{item.key}: {why}")
             number = len(state.attempts) + 1
