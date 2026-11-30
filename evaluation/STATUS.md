@@ -52,6 +52,9 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
   Stop signals: none.
 - R04 Proposed `9c700617`: `awaiting_approval`; A3 first try invalid, *objections 4 > 3*, fixed by
   the repair. 16 of 24. Stop signals: none.
+- R04 Baseline B `1f7661b3`: `awaiting_approval`; A3 first try ok. 17 of 24. Stop signals: none.
+- R04 Baseline A attempt 1 `05784e8a`: invalidated `provider_unavailable` (3 consecutive 503s on
+  A7's Standard extraction, breaker opened; Amendment 2); re-run `afdba260` started. Not A3.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
