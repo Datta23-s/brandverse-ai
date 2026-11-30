@@ -45,6 +45,8 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
 **Per item since the restart (newest last):**
 - R07 Baseline A `a34819a9`: `awaiting_approval` (Baseline A runs no A3). R07 complete, 12 of 24.
   Stop signals: none (new inputs with A3 invalidations after R07: none).
+- R01 Proposed `668846a4`: `awaiting_approval`; A3 first try ok (R01: 1 first try, 0 invalid).
+- R01 Baseline A `79328c21`: `awaiting_approval` (no A3). 14 of 24. Stop signals: none.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
