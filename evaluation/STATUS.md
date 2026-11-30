@@ -73,6 +73,10 @@ evaluation DB, 11 strong (envelope 14 of 54). **Owner ruled (2.69): continue rou
 - R16 Proposed `fbd4caf0`: `awaiting_approval`; A3 first try ran into a loop (*`,"channels0"`
   repeated*, 7,233 chars kept) and was cut by a 503; the retry answered. 19 of 24. Stop signals:
   none (new inputs with A3 invalidations after R07: none).
+- R16 Baseline B `82de100d`: `awaiting_approval`; A3 first try ran away to the cap (23,576 chars,
+  *"…taking it easy taking a breather taking a break pausing stopping"*), the repair answered.
+- R16 Baseline A `ebb7c841`: `awaiting_approval` (no A3). **R16 complete:** 3 A3 first tries,
+  2 failed at first, 0 invalidations. 21 of 24. Stop signals: none.
 
 - **Round 1 resumed: 9 of 24 settled, then the driver's halt rule stopped it** (a new
   invalidation is read before the rest). R19 under Amendment 7b: Baseline A re-run `4323a43f`
