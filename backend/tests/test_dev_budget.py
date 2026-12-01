@@ -83,7 +83,13 @@ def test_the_ruled_values_are_in_the_file_and_the_condition_is_confirmed() -> No
     assert b.ceiling_calls == 700
     assert b.report_to_owner_at_calls == 600
     assert b.total_at_ruling == 101
-    assert b.made_at_ruling == {"brandverse_chunk_f": 7, "brandverse_stage2": 0}
+    # brandverse_a3_capture (2026-12-01): Amendment 7c's offline guard test, up to 20 Standard
+    # A3 captures outside the evaluation, by the owner's ruling (decision-log 2.71).
+    assert b.made_at_ruling == {
+        "brandverse_chunk_f": 7,
+        "brandverse_stage2": 0,
+        "brandverse_a3_capture": 0,
+    }
     assert b.billing_unlinked_confirmed_on == date(2026, 11, 4)
 
 
