@@ -25,7 +25,13 @@ ledger or the committed records, not from memory.
   does not bound item length). 13 synthetic valid answers (2,426-3,249 chars): 6 flagged, all by
   the REPEATS rule (the 3 legal-repetition cases and 3 plain long ones). 7c NOT registered.
   #19 logged as a separate A3 failure (reasoning leaked; validator rejected it only for 5
-  objections). **Waiting for the owner.** Blind review tool: next, on the owner's word. **Approvals:** owner chose the blind queue (rubric §2); the
+  objections). **Waiting for the owner.** Blind review tool: next, on the owner's word.
+- **Blind review tool built and dry-run** (2.74; 6bfe8f4, c79d7af): fixed 10-section packets,
+  identifiers stripped, seed 20261201, key never read, confirm step, real API as approver, arm
+  inferred recorded (API extended, tested). Dry run on throwaway `brandverse_review_dry` with 2
+  dummies: no identifier in either packet, **0 approvals written**; both rendered packets sent to
+  the owner. **Nothing written to the evaluation DB.** Next, on the owner's OK: `build` on the
+  evaluation DB (24 campaigns, 2 sittings), then the owner's sittings. **Approvals:** owner chose the blind queue (rubric §2); the
   sheet and a decision tool are to be built next.
 
 - New session. Yesterday's last retry of R22 Baseline A ended with the session before its worker
