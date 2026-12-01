@@ -122,9 +122,10 @@ async def test_invalid_output_is_repaired_once(bad: str | None) -> None:
     assert second["outcome"] == "ok"
     # The repair is its own versioned template, recorded as such; the reason names what it repairs.
     assert first["prompt"] == PromptRef("test_judge", "v1")
-    assert second["prompt"] == PromptRef("structured_repair", "v1")
+    # v2 since Amendment 7c (2026-12-01): the repair names the broken limit.
+    assert second["prompt"] == PromptRef("structured_repair", "v2")
     assert second["route_reason"].startswith(
-        "structured_repair@v1 after invalid output of test_judge@v1: "
+        "structured_repair@v2 after invalid output of test_judge@v1: "
     )
     repair_messages = completion.calls[1]["messages"]
     assert repair_messages[-2] == {"role": "assistant", "content": bad or ""}

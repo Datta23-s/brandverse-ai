@@ -63,7 +63,11 @@ log = logging.getLogger(__name__)
 Completion = Callable[..., Awaitable[Any]]
 
 # The repair template, pinned by version like any other prompt (config/prompts/).
-REPAIR_PROMPT = ("structured_repair", "v1")
+# v2 by AMENDMENT 7c (owner, 2026-12-01): the repair names each broken limit (item a). The repair
+# turn re-sends at most REPAIR_ECHO_CHARS of the invalid reply (item b), so a loop that ran to the
+# cap is never re-sent whole.
+REPAIR_PROMPT = ("structured_repair", "v2")
+REPAIR_ECHO_CHARS = 4000
 _RETRY_DELAY = re.compile(r'"?retryDelay"?\s*[:=]\s*"?(\d+(?:\.\d+)?)s')
 
 
@@ -182,14 +186,36 @@ def retry_delay_s(error: Exception) -> float | None:
     return float(match.group(1)) if match else None
 
 
+def _limit_stated(error: Any) -> str | None:
+    """AMENDMENT 7c (a): the broken count or length limit, said plainly, or None. Built only from
+    the validator's own error details (the limit and the value it saw)."""
+    where = ".".join(map(str, error["loc"])) or "(root)"
+    ctx, kind, value = error.get("ctx") or {}, error.get("type"), error.get("input")
+    if kind == "too_long" and "max_length" in ctx:
+        got = ctx.get("actual_length", len(value) if isinstance(value, list | str) else "?")
+        return f"{where} allows at most {ctx['max_length']} items; you returned {got}"
+    if kind == "too_short" and "min_length" in ctx:
+        got = ctx.get("actual_length", len(value) if isinstance(value, list | str) else "?")
+        return f"{where} needs at least {ctx['min_length']} items; you returned {got}"
+    if kind == "string_too_long" and "max_length" in ctx:
+        got = len(value) if isinstance(value, str) else "?"
+        return f"{where} allows at most {ctx['max_length']} characters; you returned {got}"
+    if kind == "string_too_short" and "min_length" in ctx:
+        return f"{where} needs at least {ctx['min_length']} characters"
+    return None
+
+
 def _parse[M: BaseModel](schema: type[M], content: str) -> tuple[M | None, str]:
     try:
         return schema.model_validate_json(content), ""
     except ValidationError as e:
-        details = "; ".join(
-            f"{'.'.join(map(str, x['loc'])) or '(root)'}: {x['msg']}" for x in e.errors()
-        )
-        return None, details[:2000]
+        parts = []
+        for x in e.errors():
+            line = f"{'.'.join(map(str, x['loc'])) or '(root)'}: {x['msg']}"
+            if (limit := _limit_stated(x)) is not None:
+                line = f"{limit} ({line})"
+            parts.append(line)
+        return None, "; ".join(parts)[:2000]
 
 
 class LLMGateway:
@@ -393,7 +419,8 @@ class LLMGateway:
         )
         repair_prompt = self._repair.render(errors=errors)
         repair = messages + [
-            {"role": "assistant", "content": first.content},
+            # 7c (b): the invalid reply cut to its first 4,000 characters, never a loop in full.
+            {"role": "assistant", "content": first.content[:REPAIR_ECHO_CHARS]},
             {"role": "user", "content": repair_prompt.user},
         ]
         second = await self._attempt(
