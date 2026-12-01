@@ -19,7 +19,13 @@ ledger or the committed records, not from memory.
   2.72). **Test 2 prepared, NOT run** (a609afb): under the genuine rule fixed before capturing,
   set 1 has 9 genuine answers of 356-648 chars, **none long** (#19 leaked reasoning into its
   objections). 10 long genuine answers in 30 calls looks unreachable; reported before spending
-  the calls. Waiting for the owner. **Approvals:** owner chose the blind queue (rubric §2); the
+  the calls. Owner: test 2 not run; new pass rule (2.73).
+- **Guard test 3: FAIL, stopped, nothing tuned** (2.73). Longest valid A3 answer: 3,908 chars with
+  observed item lengths (326 JSON + 720 summaries + 2,862 items); the validator allows more (it
+  does not bound item length). 13 synthetic valid answers (2,426-3,249 chars): 6 flagged, all by
+  the REPEATS rule (the 3 legal-repetition cases and 3 plain long ones). 7c NOT registered.
+  #19 logged as a separate A3 failure (reasoning leaked; validator rejected it only for 5
+  objections). **Waiting for the owner.** Blind review tool: next, on the owner's word. **Approvals:** owner chose the blind queue (rubric §2); the
   sheet and a decision tool are to be built next.
 
 - New session. Yesterday's last retry of R22 Baseline A ended with the session before its worker

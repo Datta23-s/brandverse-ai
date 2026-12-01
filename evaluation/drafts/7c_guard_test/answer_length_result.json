@@ -1,0 +1,164 @@
+{
+ "verdict": "FAIL",
+ "arithmetic": {
+  "json_overhead_all_fields_at_max_count": 326,
+  "summaries_3x240": 720,
+  "items_at_longest_observed": {
+   "jobs_to_be_done": "3 personas x 3 items x 48",
+   "objections": "3 personas x 3 items x 233",
+   "channels": "3 personas x 3 items x 37"
+  },
+  "items_total": 2862,
+  "max_with_observed_item_lengths": 3908,
+  "max_as_the_validator_allows": "unbounded: items have no length limit; only the 4096-token output cap bounds it",
+  "observed_answer_lengths": [
+   330,
+   338,
+   350,
+   356,
+   364,
+   369,
+   384,
+   392,
+   405,
+   411,
+   413,
+   416,
+   419,
+   431,
+   488,
+   538,
+   538,
+   576,
+   585,
+   636,
+   648,
+   676,
+   686,
+   748,
+   812
+  ],
+  "channels_items_observed": 0,
+  "channels_source": "summaries' 'discover through/via ...' phrases"
+ },
+ "longest_item_observed": {
+  "jobs_to_be_done": 48,
+  "objections": 233,
+  "channels": 37
+ },
+ "corpus": {
+  "genuine_captures": 9,
+  "round1_accepted": 16
+ },
+ "synthetic": [
+  {
+   "case": "long-1",
+   "chars": 2810,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.468
+  },
+  {
+   "case": "long-2",
+   "chars": 2962,
+   "in_range": true,
+   "live_fires": {
+    "at_chars": 2000,
+    "why": "repeats: 70% of the window in 24-char substrings seen twice"
+   },
+   "max_coverage": 0.699
+  },
+  {
+   "case": "long-3",
+   "chars": 2977,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.595
+  },
+  {
+   "case": "long-4",
+   "chars": 2851,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.428
+  },
+  {
+   "case": "long-5",
+   "chars": 2611,
+   "in_range": true,
+   "live_fires": {
+    "at_chars": 2000,
+    "why": "repeats: 62% of the window in 24-char substrings seen twice"
+   },
+   "max_coverage": 0.615
+  },
+  {
+   "case": "long-6",
+   "chars": 2565,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.344
+  },
+  {
+   "case": "long-7",
+   "chars": 2677,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.465
+  },
+  {
+   "case": "long-8",
+   "chars": 2426,
+   "in_range": true,
+   "live_fires": {
+    "at_chars": 1500,
+    "why": "repeats: 60% of the window in 24-char substrings seen twice"
+   },
+   "max_coverage": 0.609
+  },
+  {
+   "case": "long-9",
+   "chars": 2767,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.431
+  },
+  {
+   "case": "long-10",
+   "chars": 2507,
+   "in_range": true,
+   "live_fires": null,
+   "max_coverage": 0.572
+  },
+  {
+   "case": "repeat-same-channel-everywhere",
+   "chars": 3055,
+   "in_range": true,
+   "live_fires": {
+    "at_chars": 2000,
+    "why": "repeats: 83% of the window in 24-char substrings seen twice"
+   },
+   "max_coverage": 0.847
+  },
+  {
+   "case": "repeat-similar-objections",
+   "chars": 3248,
+   "in_range": true,
+   "live_fires": {
+    "at_chars": 2000,
+    "why": "repeats: 82% of the window in 24-char substrings seen twice"
+   },
+   "max_coverage": 0.816
+  },
+  {
+   "case": "repeat-persona-trait",
+   "chars": 3249,
+   "in_range": true,
+   "live_fires": {
+    "at_chars": 2000,
+    "why": "repeats: 77% of the window in 24-char substrings seen twice"
+   },
+   "max_coverage": 0.787
+  }
+ ]
+}
