@@ -1,0 +1,70 @@
+[
+ {
+  "sitting": 1,
+  "label": "C01-01",
+  "sections": {
+   "brief": [
+    "Product: Tidewell Loop N2",
+    "Audience: College students who commute and work out",
+    "Objective: Launch awareness for the neckband"
+   ],
+   "copy": [
+    "body: Dry body copy.",
+    "headline: Dry headline 2"
+   ],
+   "positioning": "Not produced for this campaign.",
+   "personas": "Not produced for this campaign.",
+   "insights": "Not produced for this campaign.",
+   "competitors": "Not produced for this campaign.",
+   "evidence": "Not produced for this campaign.",
+   "claims": [
+    "VERIFIED: Two-year warranty",
+    "RESTRICTED: Never breaks"
+   ],
+   "gates": [
+    "Overall: pass"
+   ],
+   "gaps": "None declared."
+  }
+ },
+ {
+  "sitting": 1,
+  "label": "C01-02",
+  "sections": {
+   "brief": [
+    "Product: Tidewell Loop N2",
+    "Audience: College students who commute and work out",
+    "Objective: Launch awareness for the neckband"
+   ],
+   "copy": [
+    "body: Dry body copy.",
+    "headline: Dry headline 1"
+   ],
+   "positioning": [
+    "For first-time buyers, a dependable choice that is easy to start with."
+   ],
+   "personas": [
+    "Summary: First-time buyers, 22-30, discover through short video, objection: will it last | Jobs: start quickly | Objections: durability | Channels: -"
+   ],
+   "insights": [
+    "Show it in daily use.",
+    "Nobody shows week-two use."
+   ],
+   "competitors": [
+    "A rival leads on price. (quoted: \"Great value\")"
+   ],
+   "evidence": [
+    "https://example.org/review",
+    "https://example.org/rival"
+   ],
+   "claims": [
+    "VERIFIED: Two-year warranty",
+    "RESTRICTED: Never breaks"
+   ],
+   "gates": [
+    "Overall: pass"
+   ],
+   "gaps": "None declared."
+  }
+ }
+]

@@ -1,0 +1,24 @@
+{
+ "seed": 20261201,
+ "attempt": 0,
+ "session_cap": 15,
+ "forbid_same_request_adjacent": false,
+ "batches": [
+  {
+   "number": 1,
+   "labels": [
+    "C01-01",
+    "C01-02"
+   ],
+   "order": [
+    "R01:baseline_a",
+    "R01:proposed"
+   ]
+  }
+ ],
+ "unblinding_key": {
+  "C01-01": "R01:baseline_a",
+  "C01-02": "R01:proposed"
+ },
+ "violations": []
+}
