@@ -1,4 +1,4 @@
-"""A3's streaming repetition guard (Amendment 7c, conditionally approved 2026-12-01; decision-log 2.71).
+"""A3's streaming repetition guard (Amendment 7c, conditionally approved 2026-12-01; 2.71).
 
 Round 1 showed A3 first tries degenerating as they streamed: exact loops (`,"channels0"` repeated),
 thesaurus walks that never repeat exactly ("...reliably dependably securely safely properly..."),
@@ -16,8 +16,9 @@ any threshold, no tuning until it passes). They come from A3's own schema, not f
   cannot be a legal field: it is a walk. Catches thesaurus walks, which exact-repeat tests miss.
 * GIANT_TOKEN: one token without whitespace of at least GIANT_TOKEN_CHARS. A3's phrases are words.
 * REPEATS: the share of the window covered by substrings of REPEAT_K characters that occur at least
-  twice in it reaches REPEAT_COVERAGE. JSON keys repeat across personas, but each key is followed by
-  different content, so a legal answer's coverage stays well below the threshold; a loop's is near 1.
+  twice in it reaches REPEAT_COVERAGE. JSON keys repeat across personas, but each key is followed
+  by different content, so a legal answer's coverage stays well below the threshold; a loop's is
+  near 1.
 
 Live use (gateway): the guard looks at the last WINDOW_CHARS of the answer, every CHECK_EVERY_CHARS
 received, and never before MIN_CHARS (a short answer has nothing to degenerate into).
