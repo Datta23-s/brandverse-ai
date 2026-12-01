@@ -69,6 +69,12 @@ class DecisionRequest(Contract):
     failed_gate: str | None = Field(default=None, max_length=40)
     # Time the approver spent on this campaign, measured by the client (rubric section 5).
     seconds_spent: int = Field(ge=0, le=86_400)
+    # Whether the approver could tell the arm, and which they inferred (rubric section 5; owner,
+    # 2026-12-01: "the arm I inferred" measures how well the blinding worked). Both are written to
+    # `approvals.arm_inferred` / `arm_inference_note`, whose CHECK (0009) requires the note when
+    # an arm is inferred; the API refuses the same case first (`_decide`).
+    arm_inferred: bool = False
+    arm_inference_note: str | None = Field(default=None, max_length=500)
 
 
 class DecisionAccepted(Contract):

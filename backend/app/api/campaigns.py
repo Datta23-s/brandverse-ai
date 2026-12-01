@@ -151,6 +151,10 @@ async def _decide(
 ) -> DecisionAccepted:
     if outcome != "approve" and not (body.reason or "").strip():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "a reason is required")
+    if body.arm_inferred and not (body.arm_inference_note or "").strip():
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "an inferred arm needs a note saying which"
+        )
     org_id, practice = await _approver_org(resources, identity, run_id)
     try:
         decision = await record_decision(
@@ -161,6 +165,8 @@ async def _decide(
             reason=body.reason,
             failed_gate=body.failed_gate,
             seconds_spent=body.seconds_spent,
+            arm_inferred=body.arm_inferred,
+            arm_inference_note=(body.arm_inference_note or "").strip() or None,
             kind=_kind(resources, org_id, practice),
             max_revisions=resources.settings.max_revision_rounds,
         )

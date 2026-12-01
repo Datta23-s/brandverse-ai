@@ -214,6 +214,47 @@ async def test_only_an_approver_decides(
     ) == [(0,)]
 
 
+async def test_a_decision_records_the_arm_the_approver_inferred_and_needs_a_note_for_it(
+    settings: Settings, issuer: TestIssuer, seed: Seed, db_url: str
+) -> None:
+    """Rubric section 5 / owner 2026-12-01: the blind review records the arm the approver
+    inferred, which measures how well the blinding worked. An inferred arm needs its note."""
+    async with api(settings, issuer) as client:
+        run_id = await parked_run(client, settings, issuer, seed)
+        no_note = await client.post(
+            f"/api/v1/runs/{run_id}/reject",
+            json={**DECISION, "arm_inferred": True},
+            headers=bearer(issuer, seed.users["approver_a"]),
+        )
+        assert no_note.status_code == 422
+        ok = await client.post(
+            f"/api/v1/runs/{run_id}/reject",
+            json={**DECISION, "arm_inferred": True, "arm_inference_note": "  baseline_a  "},
+            headers=bearer(issuer, seed.users["approver_a"]),
+        )
+        assert ok.status_code == 202, ok.text
+    assert rows(
+        db_url,
+        "select a.arm_inferred, a.arm_inference_note, a.seconds_spent, a.failed_gate "
+        "from approvals a join campaigns c on c.id = a.campaign_id where c.run_id = %s",
+        run_id,
+    ) == [(True, "baseline_a", 12, "T1.3")]
+
+
+async def test_a_decision_without_an_inference_records_none(
+    settings: Settings, issuer: TestIssuer, seed: Seed, db_url: str
+) -> None:
+    async with api(settings, issuer) as client:
+        run_id = await parked_run(client, settings, issuer, seed)
+        assert (await decide(client, issuer, seed, run_id, "approve")).status_code == 202
+    assert rows(
+        db_url,
+        "select a.arm_inferred, a.arm_inference_note from approvals a join campaigns c "
+        "on c.id = a.campaign_id where c.run_id = %s",
+        run_id,
+    ) == [(False, None)]
+
+
 async def test_reject_ends_the_run_completed_with_a_rejected_campaign_and_writes_no_memory(
     settings: Settings, issuer: TestIssuer, seed: Seed, db_url: str
 ) -> None:

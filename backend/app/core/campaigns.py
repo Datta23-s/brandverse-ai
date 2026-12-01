@@ -120,6 +120,8 @@ async def record_decision(
     seconds_spent: int,
     kind: Kind,
     max_revisions: int,
+    arm_inferred: bool = False,
+    arm_inference_note: str | None = None,
 ) -> Decision:
     """Record the approver's decision for the campaign's CURRENT round, once.
 
@@ -157,8 +159,8 @@ async def record_decision(
             raise NoRoundsLeft(f"no regeneration rounds left (limit {max_revisions})")
         await conn.execute(
             "insert into public.approvals (campaign_id, org_id, approver_id, outcome, failed_gate, "
-            "reason, seconds_spent, revision_round, kind, is_calibration) "
-            "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            "reason, seconds_spent, revision_round, kind, is_calibration, arm_inferred, "
+            "arm_inference_note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 campaign_id,
                 org_id,
@@ -170,6 +172,8 @@ async def record_decision(
                 round_,
                 kind,
                 kind == "calibration",
+                arm_inferred,
+                arm_inference_note if arm_inferred else None,
             ),
         )
         if outcome == "approve":
