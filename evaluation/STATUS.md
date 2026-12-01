@@ -8,6 +8,13 @@ ledger or the committed records, not from memory.
 
 ## 2026-12-01
 
+- **Real approval queue built** (2.76): seed 20261201, 24 campaigns in 2 sittings (15 + 9), no
+  identifier in any packet; label-to-arm check PASS (aggregates only) with one disclosed weak cue
+  (odd/even split by chance). Dry-run fixes in (arm required with "I could not tell", gate required
+  for revise/reject); audit trail `approval_20261201.opens.jsonl` / `.decisions.jsonl`, committed
+  after each sitting. Approver: Datta Sable, through the harness's stand-in approver ids. 0
+  approvals in the evaluation DB so far. **Next: the owner's sittings** (review page with worker).
+
 - **AMENDMENT 7c REGISTERED: `f7b4b58`** (docs/evaluation-plan.md; decision-log 2.75); **implemented:
   `434c44a`** (structured_repair@v2 names the broken limit and is logged on every repair row; the
   repair re-sends the first 4,000 chars; maxItems never sent; no cutting after the reply). The
