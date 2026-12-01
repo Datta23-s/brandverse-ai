@@ -222,6 +222,9 @@ function ApprovalBar({ runId, campaign, onDecided }: { runId: string; campaign: 
         reason: reason.trim() === "" ? null : reason.trim(),
         failed_gate: gate.trim() === "" ? null : gate.trim(),
         seconds_spent: Math.min(86_400, Math.round((Date.now() - started.current) / 1000)),
+        // This screen does not ask which arm the approver inferred; the blind review tool does.
+        arm_inferred: false,
+        arm_inference_note: null,
       }),
     onSuccess: onDecided,
   });

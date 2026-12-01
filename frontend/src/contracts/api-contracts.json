@@ -520,6 +520,24 @@
     "DecisionRequest": {
       "additionalProperties": false,
       "properties": {
+        "arm_inference_note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arm Inference Note"
+        },
+        "arm_inferred": {
+          "default": false,
+          "title": "Arm Inferred",
+          "type": "boolean"
+        },
         "failed_gate": {
           "anyOf": [
             {

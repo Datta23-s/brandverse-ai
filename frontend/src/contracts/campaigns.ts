@@ -54,6 +54,10 @@ export const decisionRequestSchema = z.strictObject({
   reason: z.string().max(2000).nullable(),
   failed_gate: z.string().max(40).nullable(),
   seconds_spent: z.number().int().min(0).max(86_400),
+  // Rubric section 5: whether the approver could tell the arm, and which (the blind review tool
+  // sets them; this screen does not ask, so it sends false and null).
+  arm_inferred: z.boolean(),
+  arm_inference_note: z.string().max(500).nullable(),
 });
 export type DecisionRequest = z.infer<typeof decisionRequestSchema>;
 
