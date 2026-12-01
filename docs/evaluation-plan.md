@@ -209,6 +209,21 @@ infrastructure failure has no primary result and is reported as such, never drop
 
 **Scope.** All remaining runs of round 1 and every later round, all arms.
 
+#### Amendment 7c (2026-12-01): the structured-output repair states the broken limit and never re-sends a loop in full
+
+*Pre-registration amendment, dated 1 December 2026, by the project owner, after round 1 and before round 2's first call. **It is made after round 1's outcomes were seen**, and says so; it rests only on properties of the instrument, identical in every arm. Append-only: Amendments 7, 7a and 7b are not edited.*
+
+**Why.** In round 1, 21 of A3's 30 first tries failed at first (17 of 22 under the settings of 30 November): objections over the limit of 3 (11), and repetition loops (6 shown in the streamed text, plus 2 found among later captures). The repair already quoted the validator's message, and in the failing cases it repeated the same breach; the repair turn also re-sent the invalid reply whole, up to about 32,000 characters of a loop (decision-log 2.71 to 2.75).
+
+**The amendment.**
+1. **(a) A new repair prompt version that states the broken limit.** `structured_repair@v2` replaces `@v1` for every structured call: where the validator reports a count or length limit, the repair names it, for example *"personas.0.objections allows at most 3 items; you returned 7"*, beside the validator's own message. The version is logged on every repair call (`llm_calls.prompt_id`, `prompt_version`).
+2. **(b) The repair never re-sends a loop in full.** The repair turn re-sends the invalid reply cut to its **first 4,000 characters**, plus the validator error.
+3. **(c) No `maxItems` to Gemini; no cutting after the reply.** `maxItems` stays out of the schema sent to the provider (sending it returned `400 INVALID_ARGUMENT`); the limit stays in the prompt ("up to three"); objections are never cut to 3 after the reply, which would hide A3's real failure rate; the validator stays strict.
+
+**What is NOT in it.** The streaming repetition guard was **dropped after three tests** (decision-log 2.75): there is no live cutting of a stream, and the 4,096-token cap remains the only limit on a loop, so loops still run to the cap in round 2.
+
+**Scope.** All arms, from round 2's first call. **Not retroactive:** round 1 stands under Amendments 7, 7a and 7b. **A3's results are reported for round 1 and round 2 separately, never pooled.** Repairs count inside the existing per-item caps; 7c adds no strong-tier call (envelope 14 of 54).
+
 #### Registration 2 of the run order (2026-11-09): the evaluation is 8 brands x 3 campaigns; B09 and B10 are excluded
 
 *A new dated registration, not an edit. Registration 1 (5 November, 10 brands, 30 requests, 90 runs) is superseded in the open: its figures, brand order and order-line hash stay in `evaluation/run_order.yaml` beside the new ones.*
