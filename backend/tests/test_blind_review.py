@@ -33,6 +33,25 @@ def test_an_approval_needs_no_gate_and_drops_one_given() -> None:
     assert why is None and c["failed_gate"] == ""
 
 
+def test_the_review_page_is_served_on_a_selector_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The 1 December 500 (decision-log 2.78): uvicorn.run gave a Proactor loop on Windows and the
+    API's database pool refused it at the first submit. The server must run on a Selector loop."""
+    import asyncio
+
+    import uvicorn
+
+    from scripts import blind_review
+
+    seen: list[type] = []
+
+    async def fake_serve(self: object, sockets: object = None) -> None:
+        seen.append(type(asyncio.get_running_loop()))
+
+    monkeypatch.setattr(uvicorn.Server, "serve", fake_serve)
+    blind_review.run_server(object(), 0)
+    assert seen and issubclass(seen[0], asyncio.SelectorEventLoop)
+
+
 def test_the_tool_never_reads_the_unblinding_key(tmp_path) -> None:  # type: ignore[no-untyped-def]
     key = tmp_path / f"approval_1{KEY_SUFFIX}"
     key.write_text("{}", encoding="utf-8")

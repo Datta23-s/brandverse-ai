@@ -266,7 +266,7 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
             row = c.execute(
                 "select m.user_id from org_members m join runs r on r.org_id = m.org_id "
                 "where r.id = %s and m.role = 'approver' and m.revoked_at is null "
-                "order by m.created_at limit 1",
+                "order by m.granted_at, m.user_id limit 1",
                 (routing[label],),
             ).fetchone()
         if row is None:
@@ -391,14 +391,23 @@ def start_worker(url: str) -> Any:
     raise SystemExit(f"the worker did not become ready in 600 s; log: {log}")
 
 
-def serve(name: str, url: str, redis_url: str, port: int, *, worker: bool = False) -> None:
+def run_server(app: Any, port: int) -> None:
+    """Serve on a SELECTOR event loop. `uvicorn.run` picks a Proactor loop on Windows, and the
+    in-process API's database pool refuses it (psycopg async; Architecture.md section 11): the
+    first submit of the 1 December sitting failed there with a 500 and wrote nothing (decision-log
+    2.78). `loop="none"` stops uvicorn from choosing; asyncio.run chooses the Selector loop."""
     import uvicorn
 
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", loop="none")
+    asyncio.run(uvicorn.Server(config).serve(), loop_factory=asyncio.SelectorEventLoop)
+
+
+def serve(name: str, url: str, redis_url: str, port: int, *, worker: bool = False) -> None:
     app = create_review_app(name, url, redis_url)
     proc = start_worker(url) if worker else None
     print(f"blind review: http://127.0.0.1:{port}  (database {url.rsplit('/', 1)[1]})")
     try:
-        uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+        run_server(app, port)
     finally:
         if proc is not None:
             proc.terminate()
