@@ -8,6 +8,13 @@ ledger or the committed records, not from memory.
 
 ## 2026-12-01
 
+- **AMENDMENT 7c REGISTERED: `f7b4b58`** (docs/evaluation-plan.md; decision-log 2.75); **implemented:
+  `434c44a`** (structured_repair@v2 names the broken limit and is logged on every repair row; the
+  repair re-sends the first 4,000 chars; maxItems never sent; no cutting after the reply). The
+  repetition guard is DROPPED (three tests: underpowered, unmeetable, valid answers flagged); loops
+  still run to the 4,096 cap in round 2. Applies from round 2's first call, all arms; round 1 stands
+  under 7/7a/7b; A3 reported per round, never pooled. #19: no fix (blind human review is the check).
+
 - **Owner ruled on 7c: conditionally approved, not registered** (decision-log 2.71). Order:
   offline guard test (6 loops + complete A3 answers; pass = all 6 caught, no normal answer
   flagged; report before changing any threshold) → register with the results → build (guard,
