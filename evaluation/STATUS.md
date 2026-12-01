@@ -8,6 +8,11 @@ ledger or the committed records, not from memory.
 
 ## 2026-12-01
 
+- **Queue REDRAWN (2.77):** seed 20261201 superseded before any decision (the owner was told a
+  label-parity pattern); approvals confirmed 0. **Seed 20261202, attempt 1: identifier scan PASS,
+  label-to-arm check PASS.** Only verdicts are reported until all 24 decisions are in; full
+  reports sealed outside the repository. Live page: `serve --seed 20261202 --worker`.
+
 - **Real approval queue built** (2.76): seed 20261201, 24 campaigns in 2 sittings (15 + 9), no
   identifier in any packet; label-to-arm check PASS (aggregates only) with one disclosed weak cue
   (odd/even split by chance). Dry-run fixes in (arm required with "I could not tell", gate required

@@ -1,0 +1,97 @@
+{
+ "seed": 20261202,
+ "attempt": 0,
+ "session_cap": 15,
+ "forbid_same_request_adjacent": false,
+ "batches": [
+  {
+   "number": 1,
+   "labels": [
+    "C01-01",
+    "C01-02",
+    "C01-03",
+    "C01-04",
+    "C01-05",
+    "C01-06",
+    "C01-07",
+    "C01-08",
+    "C01-09",
+    "C01-10",
+    "C01-11",
+    "C01-12",
+    "C01-13",
+    "C01-14",
+    "C01-15"
+   ],
+   "order": [
+    "R07:baseline_b",
+    "R04:proposed",
+    "R04:baseline_a",
+    "R22:proposed",
+    "R13:proposed",
+    "R19:baseline_b",
+    "R16:baseline_b",
+    "R22:baseline_a",
+    "R10:baseline_a",
+    "R07:baseline_a",
+    "R01:baseline_b",
+    "R19:baseline_a",
+    "R16:baseline_a",
+    "R01:baseline_a",
+    "R22:baseline_b"
+   ]
+  },
+  {
+   "number": 2,
+   "labels": [
+    "C02-01",
+    "C02-02",
+    "C02-03",
+    "C02-04",
+    "C02-05",
+    "C02-06",
+    "C02-07",
+    "C02-08",
+    "C02-09"
+   ],
+   "order": [
+    "R13:baseline_a",
+    "R04:baseline_b",
+    "R10:baseline_b",
+    "R19:proposed",
+    "R13:baseline_b",
+    "R10:proposed",
+    "R01:proposed",
+    "R07:proposed",
+    "R16:proposed"
+   ]
+  }
+ ],
+ "unblinding_key": {
+  "C01-01": "R07:baseline_b",
+  "C01-02": "R04:proposed",
+  "C01-03": "R04:baseline_a",
+  "C01-04": "R22:proposed",
+  "C01-05": "R13:proposed",
+  "C01-06": "R19:baseline_b",
+  "C01-07": "R16:baseline_b",
+  "C01-08": "R22:baseline_a",
+  "C01-09": "R10:baseline_a",
+  "C01-10": "R07:baseline_a",
+  "C01-11": "R01:baseline_b",
+  "C01-12": "R19:baseline_a",
+  "C01-13": "R16:baseline_a",
+  "C01-14": "R01:baseline_a",
+  "C01-15": "R22:baseline_b",
+  "C02-01": "R13:baseline_a",
+  "C02-02": "R04:baseline_b",
+  "C02-03": "R10:baseline_b",
+  "C02-04": "R19:proposed",
+  "C02-05": "R13:baseline_b",
+  "C02-06": "R10:proposed",
+  "C02-07": "R01:proposed",
+  "C02-08": "R07:proposed",
+  "C02-09": "R16:proposed"
+ },
+ "violations": []
+}

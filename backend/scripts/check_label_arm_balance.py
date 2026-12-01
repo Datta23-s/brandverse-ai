@@ -25,8 +25,34 @@ ARMS = ("baseline_a", "baseline_b", "proposed")
 DEFAULT = Path(__file__).resolve().parents[2] / "evaluation/rating/approval_20261201.order.json"
 
 
+PARITY_CUE = 7  # an arm with this many of its 8 labels on one parity is a readable cue (2.77)
+
+
 def main() -> int:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT
+    """`--sealed <file>`: print ONLY the verdict and write the full report to that file (owner,
+    2026-12-01, decision-log 2.77: no distribution, parity, position or count by arm is shown to
+    the approver until all 24 decisions are in)."""
+    args = sys.argv[1:]
+    sealed = None
+    if "--sealed" in args:
+        i = args.index("--sealed")
+        sealed = Path(args[i + 1])
+        del args[i : i + 2]
+    lines: list[str] = []
+    rc = report(Path(args[0]) if args else DEFAULT, lines)
+    if sealed is None:
+        print("\n".join(lines))
+    else:
+        sealed.parent.mkdir(parents=True, exist_ok=True)
+        sealed.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"VERDICT {'PASS' if rc == 0 else 'FAIL'}")
+    return rc
+
+
+def report(path: Path, lines: list[str]) -> int:
+    def print(text: str = "") -> None:  # noqa: A001 (collects the report instead of printing)
+        lines.append(text)
+
     key = json.loads(path.read_text(encoding="utf-8"))
     mapping: dict[str, str] = key["unblinding_key"]  # label -> "<request>:<arm>"
     briefs: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -49,6 +75,13 @@ def main() -> int:
         suffix[arm].append(int(label.split("-")[1]))
         sittings[(int(label[1:3]), arm)] += 1
     banded = [a for a in ARMS if suffix[a] and (max(suffix[a]) - min(suffix[a])) < 5]
+    parity = [
+        a
+        for a in ARMS
+        if suffix[a]
+        and max(sum(1 for x in suffix[a] if x % 2), sum(1 for x in suffix[a] if not x % 2))
+        >= PARITY_CUE
+    ]
 
     print(f"key file: {path.name}; {len(mapping)} labels, {n_briefs} briefs, "
           f"{len(key['batches'])} sittings")  # fmt: skip
@@ -67,10 +100,11 @@ def main() -> int:
     for s in sorted({s for s, _ in sittings}):
         print(f"   sitting {s}: " + ", ".join(f"{a} {sittings[(s, a)]}" for a in ARMS))
     print(f"\n4. Registered adjacency violations in the key's record: {len(key['violations'])}")
-    ok = not fixed and not banded and len(orders) > 1 and not key["violations"]
+    ok = not fixed and not banded and not parity and len(orders) > 1 and not key["violations"]
     print(f"\nVERDICT {'PASS' if ok else 'FAIL'}: "
           f"arm fixed to a place in every brief: {fixed or 'none'}; "
-          f"arm confined to a narrow label band: {banded or 'none'}")  # fmt: skip
+          f"arm confined to a narrow label band: {banded or 'none'}; "
+          f"arm with {PARITY_CUE}+ labels on one parity: {parity or 'none'}")  # fmt: skip
     return 0 if ok else 2
 
 
