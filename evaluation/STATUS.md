@@ -8,6 +8,13 @@ ledger or the committed records, not from memory.
 
 ## 2026-12-01
 
+- **Owner ruled on 7c: conditionally approved, not registered** (decision-log 2.71). Order:
+  offline guard test (6 loops + complete A3 answers; pass = all 6 caught, no normal answer
+  flagged; report before changing any threshold) → register with the results → build (guard,
+  repair prompt v2, repair cut at the guard's cut-off or 4,000 chars) → CI → commit hash here,
+  all before round 2's first call. Round 2 also needs a human decision on each of the 8
+  position-1 Proposed campaigns (T6).
+
 - New session. Yesterday's last retry of R22 Baseline A ended with the session before its worker
   started (empty log; checkpoint ends with R22 Proposed parked; no attempt begun). Docker and
   bv-pgtest restarted (start only); DB consistent: 38 runs, 241 calls, 11 strong, none queued. On
