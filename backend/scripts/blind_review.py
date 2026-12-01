@@ -149,21 +149,43 @@ fieldset{{margin:12px 0}} .warn{{color:#a00}} a{{color:#1a4fd0}}</style></head><
 </body></html>"""
 
 
+CANT_TELL = "I could not tell"  # chosen deliberately, never a default (owner, dry-run review)
+
+
+def check_choice(f: dict[str, str]) -> tuple[str | None, dict[str, str]]:
+    """The approver's choice, checked (owner's dry-run review, 2026-12-01). Returns (why it is
+    refused, or None; the choice). Used by the confirm page AND the submit, so posting straight
+    to submit cannot skip a rule."""
+    c = {k: f.get(k, "").strip() for k in ("decision", "failed_gate", "reason", "arm", "arm_note")}
+    if c["decision"] not in ("approve", "revise", "reject"):
+        return "Choose approve, revise or reject.", c
+    if c["decision"] != "approve" and not c["reason"]:
+        return "A reason is required to revise or reject.", c
+    if c["decision"] != "approve" and c["failed_gate"] not in GATES:
+        return "Revise or reject needs the failed gate (a rubric id, not 'none').", c
+    if c["decision"] == "approve":
+        c["failed_gate"] = ""  # an approval rests on no failed gate
+    if c["arm"] not in (CANT_TELL, *ARMS):
+        return f"Choose the arm you inferred, or '{CANT_TELL}'.", c
+    return None, c
+
+
 def form_html(label: str, error: str = "") -> str:
     gate_opts = "".join(f"<option>{g}</option>" for g in GATES)
-    arm_opts = "".join(f"<option>{a}</option>" for a in ARMS)
+    arm_opts = "".join(f"<option>{a}</option>" for a in (CANT_TELL, *ARMS))
     return f"""
 <form method="post" action="/c/{escape(label)}/confirm">
 <fieldset><legend>Decision</legend>
 <label><input type="radio" name="decision" value="approve" required> Approve</label>
 <label><input type="radio" name="decision" value="revise"> Request a revision</label>
 <label><input type="radio" name="decision" value="reject"> Reject</label></fieldset>
-<fieldset><legend>Failed gate (for revise or reject)</legend>
-<select name="failed_gate"><option value="">none</option>{gate_opts}</select></fieldset>
+<fieldset><legend>Failed gate (required to revise or reject)</legend>
+<select name="failed_gate"><option value="">none (approve only)</option>{gate_opts}</select>
+</fieldset>
 <fieldset><legend>Reason (required to revise or reject)</legend>
 <textarea name="reason" rows="3" cols="80"></textarea></fieldset>
-<fieldset><legend>Arm inferred</legend>
-<select name="arm"><option value="">I could not tell</option>{arm_opts}</select>
+<fieldset><legend>Arm inferred (required)</legend>
+<select name="arm" required><option value="" selected>— choose —</option>{arm_opts}</select>
 <input name="arm_note" size="50" placeholder="what gave it away (optional)"></fieldset>
 <p class="warn">{escape(error)}</p>
 <button type="submit">Review my choice</button></form>"""
@@ -185,6 +207,26 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
     opened: dict[str, float] = {}
     state: dict[str, Any] = {}
     app = FastAPI()
+    # The local audit trail (owner, ruling B): every page open and every submitted decision, in
+    # append-only files committed after each sitting. Decisions are signed in the database with the
+    # harness's stand-in approver ids; these files say what the human did, label by label.
+    opens_log = OUT_DIR / f"{name}.opens.jsonl"
+    decisions_log = OUT_DIR / f"{name}.decisions.jsonl"
+
+    def _append(path: Path, row: dict[str, Any]) -> None:
+        with path.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(row) + "\n")
+
+    def open_count(label: str) -> int:
+        if not opens_log.exists():
+            return 0
+        rows = (json.loads(x) for x in opens_log.read_text(encoding="utf-8").splitlines() if x)
+        return sum(1 for r in rows if r["label"] == label)
+
+    def utc_now() -> str:
+        from datetime import UTC, datetime
+
+        return datetime.now(UTC).isoformat(timespec="seconds")
 
     async def api_client() -> Any:
         if "client" not in state:
@@ -239,8 +281,10 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
                 sitting = p["sitting"]
                 rows.append(f"<h3>Sitting {sitting} (at most 15 a sitting)</h3>")
             done = decided(label)
+            n = open_count(label)
+            note = f" (opened {n} times)" if n > 1 else ""
             rows.append(f"<li><a href='/c/{escape(label)}'>{escape(label)}</a> "
-                        f"{'— decided' if done else ''}</li>")  # fmt: skip
+                        f"{'— decided' if done else ''}{note}</li>")  # fmt: skip
         return PAGE.format(body="<h1>Blind review</h1><ul>" + "".join(rows) + "</ul>")
 
     @app.get("/c/{label}", response_class=HTMLResponse)
@@ -252,6 +296,7 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
                 body=f"<p>{escape(label)} is already decided.</p><a href='/'>back</a>"
             )
         opened[label] = time.monotonic()  # the clock starts when the page opens
+        _append(opens_log, {"label": label, "at": utc_now()})  # every open is counted
         packet = Packet(label, review[label]["sections"])
         return PAGE.format(
             body="<a href='/'>all campaigns</a>" + render_html(packet) + form_html(label)
@@ -259,29 +304,20 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
 
     @app.post("/c/{label}/confirm", response_class=HTMLResponse)
     async def confirm(label: str, request: Request) -> str:
-        f = await form(request)
-        decision, failed_gate, reason = (
-            f.get("decision", ""),
-            f.get("failed_gate", ""),
-            f.get("reason", ""),
-        )
-        arm, arm_note = f.get("arm", ""), f.get("arm_note", "")
-        if label not in review or decision not in ("approve", "revise", "reject"):
-            raise HTTPException(400)
-        if decision != "approve" and not reason.strip():
+        if label not in review:
+            raise HTTPException(404)
+        why, c = check_choice(await form(request))
+        if why is not None:
             packet = Packet(label, review[label]["sections"])
-            return PAGE.format(body=render_html(packet) + form_html(
-                label, "A reason is required to revise or reject."))  # fmt: skip
-        fields = {"decision": decision, "failed_gate": failed_gate, "reason": reason, "arm": arm,
-                  "arm_note": arm_note}  # fmt: skip
+            return PAGE.format(body=render_html(packet) + form_html(label, why))
         hidden = "".join(
-            f"<input type='hidden' name='{k}' value='{escape(v)}'>" for k, v in fields.items()
+            f"<input type='hidden' name='{k}' value='{escape(v)}'>" for k, v in c.items()
         )
         summary = (
-            f"<li>Decision: <b>{escape(decision)}</b></li>"
-            f"<li>Failed gate: {escape(failed_gate or 'none')}</li>"
-            f"<li>Reason: {escape(reason or '-')}</li>"
-            f"<li>Arm inferred: {escape(arm or 'could not tell')} {escape(arm_note)}</li>"
+            f"<li>Decision: <b>{escape(c['decision'])}</b></li>"
+            f"<li>Failed gate: {escape(c['failed_gate'] or 'none')}</li>"
+            f"<li>Reason: {escape(c['reason'] or '-')}</li>"
+            f"<li>Arm inferred: {escape(c['arm'])} {escape(c['arm_note'])}</li>"
         )
         return PAGE.format(body=(
             f"<h2>Confirm your decision for {escape(label)}</h2><ul>{summary}</ul>"
@@ -293,29 +329,24 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
 
     @app.post("/c/{label}/submit", response_class=HTMLResponse)
     async def submit(label: str, request: Request) -> Any:
-        f = await form(request)
-        decision, failed_gate, reason = (
-            f.get("decision", ""),
-            f.get("failed_gate", ""),
-            f.get("reason", ""),
-        )
-        arm, arm_note = f.get("arm", ""), f.get("arm_note", "")
-        if decision not in ("approve", "revise", "reject"):
-            raise HTTPException(400)
         if label not in review or label not in opened:
             raise HTTPException(400, "open the campaign's page first: the clock starts there")
-        seconds = int(time.monotonic() - opened[label])
+        why, c = check_choice(await form(request))
+        if why is not None:  # the same rules as the confirm page: no way around them
+            raise HTTPException(400, why)
+        seconds = min(int(time.monotonic() - opened[label]), 86_400)
         client = await api_client()
         token = state["issuer"].token(approver_of(label))
+        inferred = c["arm"] != CANT_TELL
         body = {
-            "seconds_spent": min(seconds, 86_400),
-            "reason": reason.strip() or None,
-            "failed_gate": failed_gate or None,
-            "arm_inferred": bool(arm),
-            "arm_inference_note": f"{arm}. {arm_note}".strip(". ") if arm else None,
+            "seconds_spent": seconds,
+            "reason": c["reason"] or None,
+            "failed_gate": c["failed_gate"] or None,
+            "arm_inferred": inferred,
+            "arm_inference_note": f"{c['arm']}. {c['arm_note']}".strip(". ") if inferred else None,
         }
         r = await client.post(
-            f"/api/v1/runs/{routing[label]}/{decision}", json=body,
+            f"/api/v1/runs/{routing[label]}/{c['decision']}", json=body,
             headers={"Authorization": f"Bearer {token}"},
         )  # fmt: skip
         if r.status_code != 202:
@@ -323,18 +354,54 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
                 body=f"<p class='warn'>Not recorded: {r.status_code} "
                 f"{escape(r.text[:300])}</p><a href='/c/{escape(label)}'>back</a>"
             )
+        _append(decisions_log, {
+            "label": label, "at": utc_now(), "decision": c["decision"],
+            "failed_gate": c["failed_gate"] or None, "seconds": seconds,
+            "open_count": open_count(label), "recorded": r.json().get("recorded"),
+        })  # fmt: skip
         opened.pop(label, None)
         return RedirectResponse("/", status_code=303)
 
     return app
 
 
-def serve(name: str, url: str, redis_url: str, port: int) -> None:
+def start_worker(url: str) -> Any:
+    """The evaluation worker, as the driver starts it (`scripts/evaluation_generate.worker_env`):
+    an approval queues a continuation job that writes the campaign's memory, which round 2 reads,
+    so the worker runs while the sittings run. Its log is kept in C:/BrandverseData/logs."""
+    import subprocess
+    from datetime import UTC, datetime
+
+    from scripts.evaluation_generate import worker_env
+
+    log = Path("C:/BrandverseData/logs") / f"review_worker_{datetime.now(UTC):%Y%m%dT%H%M%SZ}.log"
+    proc = subprocess.Popen(  # noqa: S603 - fixed command
+        [sys.executable, "-m", "app.workers"], env=worker_env(url),
+        stdout=log.open("w", encoding="utf-8"), stderr=subprocess.STDOUT,
+    )  # fmt: skip
+    deadline = time.monotonic() + 600
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            raise SystemExit(f"the worker exited before it was ready; log: {log}")
+        if "pipeline ready" in log.read_text(encoding="utf-8", errors="replace"):
+            print(f"worker ready (log {log})")
+            return proc
+        time.sleep(2)
+    proc.terminate()
+    raise SystemExit(f"the worker did not become ready in 600 s; log: {log}")
+
+
+def serve(name: str, url: str, redis_url: str, port: int, *, worker: bool = False) -> None:
     import uvicorn
 
     app = create_review_app(name, url, redis_url)
+    proc = start_worker(url) if worker else None
     print(f"blind review: http://127.0.0.1:{port}  (database {url.rsplit('/', 1)[1]})")
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    try:
+        uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    finally:
+        if proc is not None:
+            proc.terminate()
 
 
 # ── dry run ───────────────────────────────────────────────────────────────────────────────────
@@ -363,7 +430,7 @@ def dryrun() -> str:
                                             "source_url": "https://example.org/rival"}]},
         "necessity": {"depth": "D2", "policy": "proposed"},
     }  # fmt: skip
-    empty_strategy = {"positioning": None, "personas": [], "market": None,
+    empty_strategy: dict[str, Any] = {"positioning": None, "personas": [], "market": None,
                       "necessity": {"depth": "D0", "policy": "baseline_a"}}  # fmt: skip
     with psycopg.connect(url, autocommit=True) as c:
         for n, (arm, strategy) in enumerate((("proposed", full_strategy),
@@ -422,6 +489,7 @@ def main() -> int:
     p.add_argument("--redis-url", default=None)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--name", default=None)
+    p.add_argument("--worker", action="store_true", help="start the evaluation worker (live)")
     a = p.parse_args()
     if a.command == "dryrun":
         url = dryrun()
@@ -437,7 +505,10 @@ def main() -> int:
     name = a.name or f"approval_{a.seed}"
     dry = a.database_url.rsplit("/", 1)[1] == DRY_DB
     # The dry run's decisions queue on their own Redis database, never the evaluation worker's.
-    serve(name, a.database_url, a.redis_url or (DRY_REDIS if dry else REDIS_URL), a.port)
+    if a.worker and dry:
+        raise SystemExit("REFUSED: the dry run never starts the evaluation worker")
+    serve(name, a.database_url, a.redis_url or (DRY_REDIS if dry else REDIS_URL), a.port,
+          worker=a.worker)  # fmt: skip
     return 0
 
 
