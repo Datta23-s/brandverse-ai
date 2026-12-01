@@ -1,0 +1,347 @@
+{
+ "verdict": "FAIL",
+ "rules": {
+  "LONG_RUN_CHARS": 260,
+  "GIANT_TOKEN_CHARS": 60,
+  "REPEAT_K": 24,
+  "REPEAT_COVERAGE": 0.6,
+  "WINDOW_CHARS": 2000,
+  "CHECK_EVERY_CHARS": 500,
+  "MIN_CHARS": 1000
+ },
+ "loops": {
+  "count": 6,
+  "caught": 6,
+  "rows": [
+   {
+    "run": "58b30500",
+    "arm": "proposed",
+    "ended": "invalid_output (length)",
+    "answer_chars": 31961,
+    "tail": "rhaps maybe potentially conceivably feasibly plausibly practicably usefully practically pragmatically realistically actually factually genuinely truly really indeed perfectly clearly obviously transparently openly straightforwardly plainly visibly manifestly ostensibly purportedly allegedly reportedly seemingly presumptively supposedly likely probably perhaps maybe potentially conceivably feasibly plausibly practicably usefully practically pragmatically realistically actually factually genuinely",
+    "fires": "long_run: 500 chars of plain words (a legal field is at most 240)",
+    "coverage": 0.576
+   },
+   {
+    "run": "85ece7e3",
+    "arm": "proposed",
+    "ended": "invalid_output (length)",
+    "answer_chars": 27630,
+    "tail": " shoes limits footwear limits traffic limits daily usage limits wear limits shoes limits footwear limits traffic limits daily usage limits wear limits shoes limits footwear limits traffic limits daily usage limits wear limits shoes limits footwear limits traffic limits daily usage limits wear limits shoes limits footwear limits traffic limits daily usage limits wear limits shoes limits footwear limits traffic limits daily usage limits wear limits shoes limits footwear limits traffic limits daily",
+    "fires": "long_run: 499 chars of plain words (a legal field is at most 240)",
+    "coverage": 1.0
+   },
+   {
+    "run": "a3cb5c93",
+    "arm": "proposed",
+    "ended": "provider_unavailable",
+    "answer_chars": 5350,
+    "tail": "dfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqsdfqs",
+    "fires": "long_run: 500 chars of plain words (a legal field is at most 240)",
+    "coverage": 1.0
+   },
+   {
+    "run": "5b814438",
+    "arm": "baseline_b",
+    "ended": "client_timeout",
+    "answer_chars": 1364,
+    "tail": "constantly across regions globally all the time without stopping for maintenance whatsoever easily ever anyway at all throughout the process completely right now today forever always correctly well done right away or not really truly actually effectively efficiently successfully reliably dependably securely safely properly correctly nicely finely grandly splendidly marvelously wonderfully terrifically brilliantly excellently amazingly astoundingly astonishingly breathtakingly stunningly blinding",
+    "fires": "long_run: 500 chars of plain words (a legal field is at most 240)",
+    "coverage": 0.0
+   },
+   {
+    "run": "fbd4caf0",
+    "arm": "proposed",
+    "ended": "provider_unavailable",
+    "answer_chars": 7233,
+    "tail": "annels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0\"\n    ,\"channels0",
+    "fires": "repeats: 100% of the window in 24-char substrings seen twice",
+    "coverage": 1.0
+   },
+   {
+    "run": "82de100d",
+    "arm": "baseline_b",
+    "ended": "invalid_output (length)",
+    "answer_chars": 23576,
+    "tail": " wrapping up wrapping it up calling it a day calling it a night going to bed going to sleep turning in hitting the sack hitting the hay crashing passing out dropping off drifting off floating off sailing off sinking off sliding off slipping off dropping off dozing off nodding off snoozing slumbering resting sleeping dozing napping catnapping resting relaxing unwinding winding down calming down cooling down chilling out kicking back taking it easy taking a breather taking a break pausing stopping",
+    "fires": "long_run: 499 chars of plain words (a legal field is at most 240)",
+    "coverage": 0.0
+   }
+  ],
+  "limit": "round 1 kept 500 characters of each loop; the rule is applied to them"
+ },
+ "normal": {
+  "count": 12,
+  "flagged_live": 2,
+  "checked_live": 3,
+  "rows": [
+   {
+    "n": 4,
+    "input_run": "e4e67759",
+    "outcome": "ok",
+    "finish": "stop",
+    "chars": 549,
+    "tokens": 147,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.186
+   },
+   {
+    "n": 5,
+    "input_run": "08503417",
+    "outcome": "invalid_output",
+    "finish": "stop",
+    "chars": 11538,
+    "tokens": 2492,
+    "checked_live": true,
+    "live_fires": {
+     "at_chars": 1000,
+     "why": "long_run: 699 chars of plain words (a legal field is at most 240)"
+    },
+    "whole_text_fires": "long_run: 1939 chars of plain words (a legal field is at most 240)",
+    "max_coverage": 1.0
+   },
+   {
+    "n": 6,
+    "input_run": "d1f79608",
+    "outcome": "invalid_output",
+    "finish": "stop",
+    "chars": 2778,
+    "tokens": 1225,
+    "checked_live": true,
+    "live_fires": {
+     "at_chars": 1000,
+     "why": "long_run: 456 chars of plain words (a legal field is at most 240)"
+    },
+    "whole_text_fires": "long_run: 450 chars of plain words (a legal field is at most 240)",
+    "max_coverage": 1.0
+   },
+   {
+    "n": 9,
+    "input_run": "58b30500",
+    "outcome": "invalid_output",
+    "finish": "stop",
+    "chars": 648,
+    "tokens": 127,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.08
+   },
+   {
+    "n": 12,
+    "input_run": "5a7264eb",
+    "outcome": "ok",
+    "finish": "stop",
+    "chars": 437,
+    "tokens": 102,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.0
+   },
+   {
+    "n": 13,
+    "input_run": "85ece7e3",
+    "outcome": "ok",
+    "finish": "stop",
+    "chars": 356,
+    "tokens": 82,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.0
+   },
+   {
+    "n": 14,
+    "input_run": "a3cb5c93",
+    "outcome": "ok",
+    "finish": "stop",
+    "chars": 373,
+    "tokens": 85,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.0
+   },
+   {
+    "n": 16,
+    "input_run": "144b8c75",
+    "outcome": "ok",
+    "finish": "stop",
+    "chars": 417,
+    "tokens": 110,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.0
+   },
+   {
+    "n": 17,
+    "input_run": "43c21570",
+    "outcome": "invalid_output",
+    "finish": "stop",
+    "chars": 433,
+    "tokens": 103,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.111
+   },
+   {
+    "n": 18,
+    "input_run": "668846a4",
+    "outcome": "ok",
+    "finish": "stop",
+    "chars": 490,
+    "tokens": 114,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.0
+   },
+   {
+    "n": 19,
+    "input_run": "72ab78a8",
+    "outcome": "invalid_output",
+    "finish": "stop",
+    "chars": 1582,
+    "tokens": 358,
+    "checked_live": true,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.032
+   },
+   {
+    "n": 20,
+    "input_run": "9c700617",
+    "outcome": "invalid_output",
+    "finish": "stop",
+    "chars": 405,
+    "tokens": 115,
+    "checked_live": false,
+    "live_fires": null,
+    "whole_text_fires": null,
+    "max_coverage": 0.0
+   }
+  ]
+ },
+ "other_captures": [
+  {
+   "n": 1,
+   "input_run": "bf616abb",
+   "outcome": "provider_unavailable",
+   "finish": null,
+   "chars": 387,
+   "tokens": null,
+   "checked_live": false,
+   "live_fires": null,
+   "whole_text_fires": null,
+   "max_coverage": 0.134
+  },
+  {
+   "n": 2,
+   "input_run": "6f42de0f",
+   "outcome": "provider_unavailable",
+   "finish": null,
+   "chars": 2539,
+   "tokens": null,
+   "checked_live": true,
+   "live_fires": {
+    "at_chars": 1000,
+    "why": "giant_token: 723 chars without whitespace"
+   },
+   "whole_text_fires": "giant_token: 2000 chars without whitespace",
+   "max_coverage": 1.0
+  },
+  {
+   "n": 3,
+   "input_run": "7d2bf797",
+   "outcome": "invalid_output",
+   "finish": "content_filter",
+   "chars": 1103,
+   "tokens": 186,
+   "checked_live": true,
+   "live_fires": {
+    "at_chars": 1000,
+    "why": "long_run: 768 chars of plain words (a legal field is at most 240)"
+   },
+   "whole_text_fires": "long_run: 872 chars of plain words (a legal field is at most 240)",
+   "max_coverage": 0.307
+  },
+  {
+   "n": 7,
+   "input_run": "b9054e3c",
+   "outcome": "invalid_output",
+   "finish": "length",
+   "chars": 18604,
+   "tokens": 4079,
+   "checked_live": true,
+   "live_fires": {
+    "at_chars": 1000,
+    "why": "repeats: 65% of the window in 24-char substrings seen twice"
+   },
+   "whole_text_fires": "repeats: 100% of the window in 24-char substrings seen twice",
+   "max_coverage": 1.0
+  },
+  {
+   "n": 8,
+   "input_run": "1e054775",
+   "outcome": "provider_unavailable",
+   "finish": null,
+   "chars": 1447,
+   "tokens": null,
+   "checked_live": true,
+   "live_fires": {
+    "at_chars": 1000,
+    "why": "long_run: 663 chars of plain words (a legal field is at most 240)"
+   },
+   "whole_text_fires": "long_run: 1110 chars of plain words (a legal field is at most 240)",
+   "max_coverage": 0.085
+  },
+  {
+   "n": 10,
+   "input_run": "4ed1898b",
+   "outcome": "provider_unavailable",
+   "finish": null,
+   "chars": 673,
+   "tokens": null,
+   "checked_live": false,
+   "live_fires": null,
+   "whole_text_fires": null,
+   "max_coverage": 0.0
+  },
+  {
+   "n": 11,
+   "input_run": "3d829ece",
+   "outcome": "invalid_output",
+   "finish": "length",
+   "chars": 4807,
+   "tokens": 4079,
+   "checked_live": true,
+   "live_fires": {
+    "at_chars": 1000,
+    "why": "giant_token: 647 chars without whitespace"
+   },
+   "whole_text_fires": "giant_token: 2000 chars without whitespace",
+   "max_coverage": 1.0
+  },
+  {
+   "n": 15,
+   "input_run": "5b814438",
+   "outcome": "provider_unavailable",
+   "finish": null,
+   "chars": 3508,
+   "tokens": null,
+   "checked_live": true,
+   "live_fires": {
+    "at_chars": 2500,
+    "why": "repeats: 62% of the window in 24-char substrings seen twice"
+   },
+   "whole_text_fires": "repeats: 81% of the window in 24-char substrings seen twice",
+   "max_coverage": 0.809
+  }
+ ],
+ "captures_file": "../evaluation/drafts/7c_guard_test/captures_20261201T135827Z.json"
+}
