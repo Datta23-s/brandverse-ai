@@ -14,6 +14,13 @@ ledger or the committed records, not from memory.
   repair prompt v2, repair cut at the guard's cut-off or 4,000 chars) → CI → commit hash here,
   all before round 2's first call. Round 2 also needs a human decision on each of the 8
   position-1 Proposed campaigns (T6).
+- **Guard test 1** (rules `9c6058b` fixed first; 20 Standard captures, dev scope): 6 of 6 round-1
+  loops caught; 2 "stop" captures flagged, both loops (owner: correct catches; "normal" = genuine,
+  2.72). **Test 2 prepared, NOT run** (a609afb): under the genuine rule fixed before capturing,
+  set 1 has 9 genuine answers of 356-648 chars, **none long** (#19 leaked reasoning into its
+  objections). 10 long genuine answers in 30 calls looks unreachable; reported before spending
+  the calls. Waiting for the owner. **Approvals:** owner chose the blind queue (rubric §2); the
+  sheet and a decision tool are to be built next.
 
 - New session. Yesterday's last retry of R22 Baseline A ended with the session before its worker
   started (empty log; checkpoint ends with R22 Proposed parked; no attempt begun). Docker and
