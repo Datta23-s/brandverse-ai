@@ -6,6 +6,19 @@ ledger or the committed records, not from memory.
 
 **Strong-tier envelope:** 14 of 54 spent (`scripts/evaluation_generate.py --envelope-status`).
 
+## 2026-12-01
+
+- New session. Yesterday's last retry of R22 Baseline A ended with the session before its worker
+  started (empty log; checkpoint ends with R22 Proposed parked; no attempt begun). Docker and
+  bv-pgtest restarted (start only); DB consistent: 38 runs, 241 calls, 11 strong, none queued. On
+  mains power. Driver started for R22 Baseline A, the last item of round 1, with nothing else
+  running (the two start-up stalls of 30 Nov came while other work loaded the machine).
+- **ROUND 1 COMPLETE: 24 of 24.** Worker ready at once; R22 Baseline A `787ab11f`
+  `awaiting_approval` (4 calls, all ok; no A3). No item missing (R04 Baseline A settled on its
+  allowed extra attempt). Calls 245 non-refused in the evaluation DB, 11 strong; envelope 14 of
+  54. **Next (owner):** the Amendment 7c draft with the evidence counts
+  (`evaluation/drafts/amendment7c_DRAFT.md`), sent before anything in round 2.
+
 ## 2026-11-30
 
 ### A3 first tries, per input (owner, 2026-11-30; `scripts/a3_first_try_report.py`)
