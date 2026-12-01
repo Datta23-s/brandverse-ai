@@ -49,6 +49,7 @@ EVALUATION = f"{SERVER}/brandverse_evaluation?options=-c%20default_transaction_r
 THROWAWAY = "brandverse_a3_capture"
 OUT_DIR = REPO / "evaluation" / "drafts" / "7c_guard_test"
 MAX_CAPTURES = 20
+MAX_CAPTURES_TEST2 = 30  # owner, decision-log 2.72
 
 
 def a3_runs(limit: int) -> list[str]:
@@ -128,18 +129,27 @@ class Tee:
         return passthrough()
 
 
-async def capture(limit: int) -> Path:
+async def capture(
+    limit: int, database: str = THROWAWAY, until_long: int | None = None, prior_long: int = 0
+) -> Path:
+    """`limit` calls at most. Test 2 (decision-log 2.72): with `until_long`, stop as soon as the
+    long genuine answers (prior files' `prior_long` plus these) reach it; inputs repeat in turn."""
     from scripts.e2e_prepare_db import main as prepare_database
+    from scripts.repetition_guard_offline_test import LONG, genuine
 
     settings = get_settings()
     if settings.google_api_key is None:
         raise SystemExit("GOOGLE_API_KEY is not set")
-    inputs = await a3_inputs(a3_runs(limit))
-    print(f"A3 inputs read from the evaluation checkpoints: {len(inputs)}", flush=True)
-    url = prepare_database(f"{SERVER}/postgres", THROWAWAY)
+    distinct = await a3_inputs(a3_runs(limit if until_long is None else 1000))
+    inputs = [distinct[i % len(distinct)] for i in range(limit)]
+    print(f"A3 inputs: {len(distinct)} distinct, up to {limit} calls", flush=True)
+    url = prepare_database(f"{SERVER}/postgres", database)
     with psycopg.connect(url) as c:
-        if c.execute("select current_database()").fetchone() != (THROWAWAY,):
+        if c.execute("select current_database()").fetchone() != (database,):
             raise SystemExit("REFUSED: not the throwaway database")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUT_DIR / f"captures_{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
+    long_genuine = prior_long
     registry = registry_from(settings.models_config_path)
     prompts = library_from(settings.prompts_dir)
     tee = Tee()
@@ -196,28 +206,54 @@ async def capture(limit: int) -> Path:
                 "reasoning": redact_text("".join(tee.reasoning), secret=key),
             }
             records.append(rec)
+            # Written after every call, so a crash never loses a call that was paid for.
+            out.write_text(json.dumps(records, indent=1) + "\n", encoding="utf-8")
+            is_long = genuine(rec) and len(rec["answer"]) >= LONG
+            long_genuine += is_long
             print(
                 f"  {n}: {rec['outcome']} finish={rec['finish_reason']} "
-                f"out={rec['output_tokens']} chars={len(rec['answer'])}",
+                f"out={rec['output_tokens']} chars={len(rec['answer'])} "
+                f"genuine={genuine(rec)} long_genuine_total={long_genuine}",
                 flush=True,
             )
+            if until_long is not None and long_genuine >= until_long:
+                print(f"reached {until_long} long genuine answers after {n} calls", flush=True)
+                break
     finally:
         await pool.close()
     if any(r["tier"] not in (None, "standard") for r in records):
         raise SystemExit("REFUSED: a capture was not on the Standard tier")
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out = OUT_DIR / f"captures_{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
-    out.write_text(json.dumps(records, indent=1) + "\n", encoding="utf-8")
     return out
 
 
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--limit", type=int, default=MAX_CAPTURES)
-    limit = p.parse_args().limit
-    if not 1 <= limit <= MAX_CAPTURES:
-        raise SystemExit(f"--limit must be 1..{MAX_CAPTURES} (owner's bound)")
-    out = asyncio.run(capture(limit), loop_factory=asyncio.SelectorEventLoop)
+    # Test 2 (owner, decision-log 2.72): a NEW throwaway database, at most 30 calls, until 10 long
+    # genuine answers exist across all capture files (prior ones counted from --prior files).
+    p.add_argument("--database", default=THROWAWAY)
+    p.add_argument("--until-long", type=int, default=None)
+    p.add_argument("--prior", nargs="*", default=[])
+    a = p.parse_args()
+    cap = MAX_CAPTURES if a.until_long is None else MAX_CAPTURES_TEST2
+    if not 1 <= a.limit <= cap:
+        raise SystemExit(f"--limit must be 1..{cap} (owner's bound)")
+    if a.until_long is not None and a.database == THROWAWAY:
+        raise SystemExit("REFUSED: test 2 needs a new database (rebuilding the first would erase "
+                         "its calls from the development budget's count)")  # fmt: skip
+    from scripts.repetition_guard_offline_test import LONG, genuine
+
+    prior_long = sum(
+        1
+        for f in a.prior
+        for r in json.loads(Path(f).read_text(encoding="utf-8"))
+        if genuine(r) and len(r["answer"]) >= LONG
+    )
+    print(f"long genuine answers in prior captures: {prior_long}", flush=True)
+    out = asyncio.run(
+        capture(a.limit, a.database, a.until_long, prior_long),
+        loop_factory=asyncio.SelectorEventLoop,
+    )
     print(f"captures written: {out}")
     return 0
 

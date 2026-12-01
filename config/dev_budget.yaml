@@ -45,6 +45,9 @@ databases:
   # Standard-tier A3 captures, outside the evaluation database and budget (owner, decision-log 2.71;
   # scripts/capture_a3_answers.py).
   brandverse_a3_capture: 0
+  # Created 1 December for guard test 2: at most 30 more Standard A3 captures (decision-log 2.72).
+  # A NEW database: rebuilding the first would erase its 20 calls from this count.
+  brandverse_a3_capture2: 0
 
 # THE CONDITION on the ceiling (owner, 2026-11-01): no call of any tier until it is confirmed in
 # writing that no billing account is linked to Cloud project `brandverse-ai`. Only the owner can read

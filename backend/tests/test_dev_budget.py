@@ -89,6 +89,7 @@ def test_the_ruled_values_are_in_the_file_and_the_condition_is_confirmed() -> No
         "brandverse_chunk_f": 7,
         "brandverse_stage2": 0,
         "brandverse_a3_capture": 0,
+        "brandverse_a3_capture2": 0,  # guard test 2 (decision-log 2.72)
     }
     assert b.billing_unlinked_confirmed_on == date(2026, 11, 4)
 

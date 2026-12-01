@@ -59,54 +59,101 @@ def loops() -> list[dict[str, Any]]:
     ]  # fmt: skip
 
 
-def main() -> int:
-    captures = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    loop_rows = loops()
-    normal, other = [], []
-    for c in captures:
-        text = c["answer"]
-        replay = g.first_fire(text)
-        row = {
-            "n": c["n"], "input_run": c["input_run"][:8], "outcome": c["outcome"],
-            "finish": c["finish_reason"], "chars": len(text), "tokens": c["output_tokens"],
-            "checked_live": len(text) >= g.MIN_CHARS,
-            "live_fires": None if replay is None else {"at_chars": replay[0], "why": replay[1]},
-            "whole_text_fires": g.degenerate(text[-g.WINDOW_CHARS :]),
-            "max_coverage": round(
-                max([g.repeat_coverage(text[max(0, n - g.WINDOW_CHARS) : n])
-                     for n in g.check_points(len(text))] or [g.repeat_coverage(text)]), 3),
-        }  # fmt: skip
-        (normal if c["finish_reason"] == "stop" else other).append(row)
-    caught = sum(1 for r in loop_rows if r["fires"])
-    false_flags = [r for r in normal if r["live_fires"]]
-    verdict = "PASS" if len(loop_rows) == 6 and caught == 6 and not false_flags else "FAIL"
-    result = {
-        "verdict": verdict,
-        "rules": RULES,
-        "loops": {"count": len(loop_rows), "caught": caught, "rows": loop_rows,
-                  "limit": "round 1 kept 500 characters of each loop; the rule is applied to them"},
-        "normal": {"count": len(normal), "flagged_live": len(false_flags),
-                   "checked_live": sum(1 for r in normal if r["checked_live"]), "rows": normal},
-        "other_captures": other,
-        "captures_file": sys.argv[1],
+LONG = g.MIN_CHARS  # a long answer reaches the guard's first live check
+NEED_LONG = 10  # owner, decision-log 2.72
+LEGAL_STRING_MAX = 240  # the validator's longest legal field (a persona summary)
+LIST_KEYS = ("jobs_to_be_done", "objections", "channels")
+
+
+def genuine(capture: dict[str, Any]) -> bool:
+    """The genuine-answer rule, fixed before test 2's captures (decision-log 2.72), independent of
+    the guard: ended `stop`, parses as A3's shape (count limits ignored), no string over 240."""
+    if capture["finish_reason"] != "stop":
+        return False
+    try:
+        data = json.loads(capture["answer"])
+    except json.JSONDecodeError:
+        return False
+    personas = data.get("personas") if isinstance(data, dict) else None
+    if not isinstance(personas, list) or not personas:
+        return False
+    for p in personas:
+        if not isinstance(p, dict) or not isinstance(p.get("summary"), str):
+            return False
+        strings = [p["summary"]]
+        for key in LIST_KEYS:
+            items = p.get(key, [])
+            if not isinstance(items, list) or not all(isinstance(x, str) for x in items):
+                return False
+            strings += items
+        if any(len(s) > LEGAL_STRING_MAX for s in strings):
+            return False
+    return True
+
+
+def replay_row(c: dict[str, Any], source: str) -> dict[str, Any]:
+    text = c["answer"]
+    fire = g.first_fire(text)
+    return {
+        "source": source, "n": c["n"], "input_run": c["input_run"][:8],
+        "outcome": c["outcome"], "finish": c["finish_reason"], "chars": len(text),
+        "genuine": genuine(c), "long": len(text) >= LONG,
+        "live_fires": None if fire is None else {"at_chars": fire[0], "why": fire[1]},
+        "whole_text_fires": g.degenerate(text[-g.WINDOW_CHARS :]),
+        "max_coverage": round(
+            max([g.repeat_coverage(text[max(0, n - g.WINDOW_CHARS) : n])
+                 for n in g.check_points(len(text))] or [g.repeat_coverage(text)]), 3),
     }  # fmt: skip
-    out = Path(sys.argv[1]).with_name("guard_test_result.json")
+
+
+def main() -> int:
+    """Test 2 (decision-log 2.72): every capture file given, the guard unchanged."""
+    files = sys.argv[1:]
+    rows = [
+        replay_row(c, Path(f).name)
+        for f in files
+        for c in json.loads(Path(f).read_text(encoding="utf-8"))
+    ]
+    round1 = loops()
+    genuine_rows = [r for r in rows if r["genuine"]]
+    degenerate_stop = [r for r in rows if r["finish"] == "stop" and not r["genuine"]]
+    other = [r for r in rows if r["finish"] != "stop"]
+    loops_caught = sum(1 for r in round1 if r["fires"]) + sum(
+        1 for r in degenerate_stop if r["live_fires"] or r["whole_text_fires"]
+    )
+    loops_total = len(round1) + len(degenerate_stop)
+    flagged = [r for r in genuine_rows if r["live_fires"] or r["whole_text_fires"]]
+    long_genuine = [r for r in genuine_rows if r["long"]]
+    ok = loops_caught == loops_total and not flagged and len(long_genuine) >= NEED_LONG
+    verdict = "PASS" if ok else "FAIL"
+    result = {
+        "verdict": verdict, "test": 2, "rules": RULES, "files": files,
+        "genuine_rule": "finish stop; parses as A3's shape (count limits ignored); no string over "
+        f"{LEGAL_STRING_MAX} chars (decision-log 2.72, fixed before the captures)",
+        "loops": {"total": loops_total, "caught": loops_caught, "round1": round1,
+                  "captured_degenerate_stop": degenerate_stop},
+        "genuine": {"count": len(genuine_rows), "long": len(long_genuine),
+                    "flagged": len(flagged), "rows": genuine_rows},
+        "other_captures": other,
+    }  # fmt: skip
+    out = Path(files[-1]).with_name("guard_test2_result.json")
     out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     print(f"VERDICT {verdict}")
-    print(f"loops: {caught} of {len(loop_rows)} caught")
-    for r in loop_rows:
-        print(f"  {r['run']} {r['arm']} {r['ended']}: {r['fires'] or 'NOT CAUGHT'}")
-    live = result["normal"]["checked_live"]
-    print(f"normal answers (finish stop): {len(normal)}, checked live {live}")
-    print(f"  flagged {len(false_flags)}")
-    for r in normal:
-        flag = r["live_fires"] or "-"
-        print(f"  {r['n']} {r['input_run']} {r['chars']} chars cov {r['max_coverage']}: {flag}")
+    print(f"loops caught: {loops_caught} of {loops_total} (round 1: {len(round1)}, "
+          f"captured degenerate 'stop': {len(degenerate_stop)})")  # fmt: skip
+    for r in round1:
+        print(f"  r1 {r['run']} {r['arm']} {r['ended']}: {r['fires'] or 'NOT CAUGHT'}")
+    for r in degenerate_stop:
+        why = r["live_fires"] or r["whole_text_fires"] or "NOT CAUGHT"
+        print(f"  {r['source']} #{r['n']} {r['chars']} chars: {why}")
+    print(f"genuine answers: {len(genuine_rows)}, long (>= {LONG}): {len(long_genuine)} "
+          f"(need {NEED_LONG}), flagged: {len(flagged)}")  # fmt: skip
+    for r in genuine_rows:
+        flag = r["live_fires"] or r["whole_text_fires"] or "-"
+        print(f"  {r['source']} #{r['n']} {r['chars']} chars cov {r['max_coverage']}: {flag}")
     print(f"other captures (not stop): {len(other)}")
-    for r in other:
-        print(f"  {r['n']} {r['outcome']} {r['finish']} {r['chars']} chars: {r['live_fires']}")
     print(f"result: {out}")
-    return 0 if verdict == "PASS" else 2
+    return 0 if ok else 2
 
 
 if __name__ == "__main__":
