@@ -1264,6 +1264,11 @@ The offline test (rules fixed in `9c6058b` before any data; test `c7d334f`; capt
 
 **The owner re-decides C01-01 from a fresh open.** Its open count before the fix was **1**, so its decision will carry an open count of at least 2, explained here.
 
+### 2.79 Sitting 1, first part: a 409 on a revise with no round left; revised drafts were being shown stale; the page went down with Docker (1–2 December 2026)
+**Saved so far, database and audit log agreeing: 3 decisions** (C01-01 approve; C01-02 revise, C3.1; C01-03 revise, C3.1). **C01-04 was not saved:** the owner chose revise and the API refused it with `409 no regeneration rounds left (limit 2)`; the campaign had used both rounds in generation. Rubric §4 settles it: a Gate 3/4 failure with no rounds left is a **reject**. The page then went down when Docker stopped (the laptop slept); nothing was half-written (approvals 3, audit entries 3).
+
+**Two defects of the tool, found here and fixed (the assistant's):** (1) the page offered "Request a revision" with no round left; it now hides it and refuses it on confirm and submit alike (`check_choice(rounds_left=…)`, tested). (2) **Packets were built once, at queue build**, so a campaign the approver sent back (C01-02, C01-03, both regenerated at once to rounds 1 and 2) would have been shown with its OLD draft. Packets are now built **live from the campaign's current row** when the page opens; the brief, blind label, sitting and order stay as drawn; a draft answering the approver's own earlier revise carries the neutral line "This is a revised draft." C01-04's opens before its re-decision: 4 (all on 1 December, 16:00 UTC).
+
 ### 2.19 Who approves the ten campaigns for 8 November
 The owner's instruction was to "approve them yourself first and record how many you revised". **The approver is a human (`Rules.md` T6;
 `approvals.approver_id` is a member holding the approver role): an AI cannot approve a campaign**, and a revise count produced by an AI reading would not be the human approver's

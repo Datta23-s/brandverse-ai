@@ -152,13 +152,22 @@ fieldset{{margin:12px 0}} .warn{{color:#a00}} a{{color:#1a4fd0}}</style></head><
 CANT_TELL = "I could not tell"  # chosen deliberately, never a default (owner, dry-run review)
 
 
-def check_choice(f: dict[str, str]) -> tuple[str | None, dict[str, str]]:
+NO_ROUNDS = "No revision rounds remain for this campaign: approve or reject (rubric section 4)."
+REVISED_LINE = "This is a revised draft."
+
+
+def check_choice(
+    f: dict[str, str], *, rounds_left: bool = True
+) -> tuple[str | None, dict[str, str]]:
     """The approver's choice, checked (owner's dry-run review, 2026-12-01). Returns (why it is
     refused, or None; the choice). Used by the confirm page AND the submit, so posting straight
-    to submit cannot skip a rule."""
+    to submit cannot skip a rule. With no revision round left, a revise is refused here instead
+    of failing at the API with a 409 (1 December, C01-04; rubric section 4: reject)."""
     c = {k: f.get(k, "").strip() for k in ("decision", "failed_gate", "reason", "arm", "arm_note")}
     if c["decision"] not in ("approve", "revise", "reject"):
         return "Choose approve, revise or reject.", c
+    if c["decision"] == "revise" and not rounds_left:
+        return NO_ROUNDS, c
     if c["decision"] != "approve" and not c["reason"]:
         return "A reason is required to revise or reject.", c
     if c["decision"] != "approve" and c["failed_gate"] not in GATES:
@@ -170,14 +179,19 @@ def check_choice(f: dict[str, str]) -> tuple[str | None, dict[str, str]]:
     return None, c
 
 
-def form_html(label: str, error: str = "") -> str:
+def form_html(label: str, error: str = "", *, rounds_left: bool = True) -> str:
     gate_opts = "".join(f"<option>{g}</option>" for g in GATES)
     arm_opts = "".join(f"<option>{a}</option>" for a in (CANT_TELL, *ARMS))
+    revise = (
+        '<label><input type="radio" name="decision" value="revise"> Request a revision</label>'
+        if rounds_left
+        else f"<p class='none'>{escape(NO_ROUNDS)}</p>"
+    )
     return f"""
 <form method="post" action="/c/{escape(label)}/confirm">
 <fieldset><legend>Decision</legend>
 <label><input type="radio" name="decision" value="approve" required> Approve</label>
-<label><input type="radio" name="decision" value="revise"> Request a revision</label>
+{revise}
 <label><input type="radio" name="decision" value="reject"> Reject</label></fieldset>
 <fieldset><legend>Failed gate (required to revise or reject)</legend>
 <select name="failed_gate"><option value="">none (approve only)</option>{gate_opts}</select>
@@ -261,6 +275,51 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
             ).fetchone()
         return row[0] if row else None
 
+    from app.core.config import get_settings as _settings
+
+    max_rounds = _settings().max_revision_rounds
+
+    async def live(label: str) -> tuple[Packet, bool, bool]:
+        """The packet as the campaign stands NOW (1 December: a revised campaign must show its new
+        draft, not the one the queue was built from), whether a revision round is left, and
+        whether this draft answers the approver's own earlier revise. The brief, label, sitting
+        and order stay as drawn (`review`)."""
+        run = routing[label]
+        with psycopg.connect(url, autocommit=True) as c:
+            row = c.execute(
+                "select r.org_id, r.product_id, r.declared_gaps, c.creative, c.strategy, "
+                "c.validation, c.revision_round, exists (select 1 from approvals a where "
+                "a.campaign_id = c.id and a.outcome = 'revise') from campaigns c join runs r "
+                "on r.id = c.run_id where r.id = %s",
+                (run,),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(404)
+            org, product, gaps, creative, strategy, validation, round_, revised = row
+            claims = c.execute(
+                "select claim_type, claim from product_claims where org_id = %s and "
+                "product_id = %s and retired_at is null order by claim_type, created_at",
+                (org, product),
+            ).fetchall()
+        personas = (await personas_for(url, [run])).get(run) or [
+            p for p in (strategy or {}).get("personas") or [] if isinstance(p, dict)
+        ]
+        brief = dict(line.split(": ", 1) for line in review[label]["sections"]["brief"])
+        packet = build_packet(
+            label, product=brief["Product"], audience=brief["Audience"],
+            objective=brief["Objective"], creative=creative, strategy=strategy,
+            validation=validation, personas=personas,
+            claims=[(str(k), str(t)) for k, t in claims], gaps=gaps,
+        )  # fmt: skip
+        return packet, round_ < max_rounds, bool(revised)
+
+    def page(packet: Packet, revised: bool, label: str, rounds_left: bool, error: str = "") -> str:
+        head = f"<p class='none'><b>{escape(REVISED_LINE)}</b></p>" if revised else ""
+        return PAGE.format(
+            body="<a href='/'>all campaigns</a>" + head + render_html(packet)
+            + form_html(label, error, rounds_left=rounds_left)
+        )  # fmt: skip
+
     def approver_of(label: str) -> UUID:
         with psycopg.connect(url, autocommit=True) as c:
             row = c.execute(
@@ -288,28 +347,26 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
         return PAGE.format(body="<h1>Blind review</h1><ul>" + "".join(rows) + "</ul>")
 
     @app.get("/c/{label}", response_class=HTMLResponse)
-    def show(label: str) -> str:
+    async def show(label: str) -> str:
         if label not in review:
             raise HTTPException(404)
         if decided(label):
             return PAGE.format(
                 body=f"<p>{escape(label)} is already decided.</p><a href='/'>back</a>"
             )
+        packet, rounds_left, revised = await live(label)
         opened[label] = time.monotonic()  # the clock starts when the page opens
         _append(opens_log, {"label": label, "at": utc_now()})  # every open is counted
-        packet = Packet(label, review[label]["sections"])
-        return PAGE.format(
-            body="<a href='/'>all campaigns</a>" + render_html(packet) + form_html(label)
-        )
+        return page(packet, revised, label, rounds_left)
 
     @app.post("/c/{label}/confirm", response_class=HTMLResponse)
     async def confirm(label: str, request: Request) -> str:
         if label not in review:
             raise HTTPException(404)
-        why, c = check_choice(await form(request))
+        packet, rounds_left, revised = await live(label)
+        why, c = check_choice(await form(request), rounds_left=rounds_left)
         if why is not None:
-            packet = Packet(label, review[label]["sections"])
-            return PAGE.format(body=render_html(packet) + form_html(label, why))
+            return page(packet, revised, label, rounds_left, why)
         hidden = "".join(
             f"<input type='hidden' name='{k}' value='{escape(v)}'>" for k, v in c.items()
         )
@@ -331,7 +388,8 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
     async def submit(label: str, request: Request) -> Any:
         if label not in review or label not in opened:
             raise HTTPException(400, "open the campaign's page first: the clock starts there")
-        why, c = check_choice(await form(request))
+        _, rounds_left, _ = await live(label)
+        why, c = check_choice(await form(request), rounds_left=rounds_left)
         if why is not None:  # the same rules as the confirm page: no way around them
             raise HTTPException(400, why)
         seconds = min(int(time.monotonic() - opened[label]), 86_400)

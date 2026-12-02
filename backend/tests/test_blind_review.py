@@ -33,6 +33,20 @@ def test_an_approval_needs_no_gate_and_drops_one_given() -> None:
     assert why is None and c["failed_gate"] == ""
 
 
+def test_with_no_revision_round_left_revise_is_refused_and_not_offered() -> None:
+    """1 December, C01-04: a revise with no round left failed at the API with a 409. The page
+    now refuses it first and does not offer it (rubric section 4: then the outcome is reject)."""
+    from scripts.blind_review import NO_ROUNDS
+
+    revise = {**OK, "decision": "revise", "failed_gate": "C3.1"}
+    assert check_choice(revise, rounds_left=True)[0] is None
+    assert check_choice(revise, rounds_left=False)[0] == NO_ROUNDS
+    assert check_choice({**OK, "decision": "reject"}, rounds_left=False)[0] is None
+    assert 'value="revise"' in form_html("C01-04", rounds_left=True)
+    html = form_html("C01-04", rounds_left=False)
+    assert 'value="revise"' not in html and "No revision rounds remain" in html
+
+
 def test_the_review_page_is_served_on_a_selector_loop(monkeypatch: pytest.MonkeyPatch) -> None:
     """The 1 December 500 (decision-log 2.78): uvicorn.run gave a Proactor loop on Windows and the
     API's database pool refused it at the first submit. The server must run on a Selector loop."""
