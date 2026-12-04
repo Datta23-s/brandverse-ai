@@ -6,6 +6,25 @@ ledger or the committed records, not from memory.
 
 **Strong-tier envelope:** 14 of 54 spent (`scripts/evaluation_generate.py --envelope-status`).
 
+## 2026-12-05
+
+- **Both sittings worked (4 Dec, 18:26-19:07 UTC); audit logs committed.** 38 decisions recorded,
+  every one `recorded: true`; the evaluation DB holds 38 approvals (agree). Per blind label only
+  (no arm figures until all 24 are final, 2.77):
+  - **14 final** (approve or reject): C01-01, 03, 04, 05, 06, 07, 08, 09, 12; C02-01, 04, 06, 08, 09.
+  - **7 awaiting the owner's final decision** on their round-2 draft (no rounds left: approve or
+    reject only): C01-02, C01-10, C01-13, C02-02, C02-03, C02-05, C02-07.
+  - **3 runs FAILED during the revise regeneration**: C01-11, C01-14, C01-15. All three:
+    `circuit_breaker`, infrastructure kind `provider_unavailable` (3 consecutive Gemini 503s,
+    18:55-18:58 UTC). **No registered rule covers an infrastructure failure inside a revision
+    round** (the attempt and re-run rules are written for generation). STOPPED for an owner
+    ruling; nothing retried, no evaluation data changed.
+- **Pages opened more than once** (ruling B): C01-04 12 times (includes the 409 and the 2 Dec
+  outage); C01-02 4; C01-11 3; opened twice: C01-01, 03, 05, 07, 08, 09, 10, 13; C02-01, 02, 03,
+  05, 07, 08, 09 (a revised draft is a fresh open).
+- **Round 2 is blocked** until all 24 are final (T6 needs every position-1 Proposed decided, and
+  the 3 failed runs must be ruled first).
+
 ## 2026-12-01
 
 - **Queue REDRAWN (2.77):** seed 20261201 superseded before any decision (the owner was told a
