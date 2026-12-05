@@ -24,6 +24,19 @@ ledger or the committed records, not from memory.
   05, 07, 08, 09 (a revised draft is a fresh open).
 - **Round 2 is blocked** until all 24 are final (T6 needs every position-1 Proposed decided, and
   the 3 failed runs must be ruled first).
+- **Re-runs done (ruling 2.80):** C01-11, C01-14, C01-15 continued from their checkpoints and
+  parked `awaiting_approval` (new drafts; 2, 1 and 3 model calls). Two queueings before that made
+  no call (JSON serializer; a stale in-memory breaker), recorded in `revision_reruns.jsonl`.
+  Also: local CI's `uv sync --locked` had removed the `embeddings` group, so the worker could not
+  start; restored with `uv sync --locked --group embeddings`.
+- **HOLD (owner, 5 Dec): no final decisions; C3.1 diagnosed first.** Review page stopped.
+  Read-only, counts only across the 24 current strategies: positioning 16; channels 0 (no
+  strategy field exists; 2 text matches were "display" as in screen); messaging pillars 0 (no
+  field exists; 2 matches were a shoe part, "Hyper Pillars"). 23 personas in 16 campaigns: jobs and
+  objections 23/23, the `channels` list 0/23, but every summary names where they discover (23/23).
+  Classification: **generation gap** (PRD step 9 "Campaign Strategy: positioning, channels,
+  messaging pillars" is not implemented; the strategy node stores positioning + market only).
+  Waiting for the owner's ruling.
 
 ## 2026-12-01
 

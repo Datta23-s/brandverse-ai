@@ -1269,6 +1269,24 @@ The offline test (rules fixed in `9c6058b` before any data; test `c7d334f`; capt
 
 **Two defects of the tool, found here and fixed (the assistant's):** (1) the page offered "Request a revision" with no round left; it now hides it and refuses it on confirm and submit alike (`check_choice(rounds_left=…)`, tested). (2) **Packets were built once, at queue build**, so a campaign the approver sent back (C01-02, C01-03, both regenerated at once to rounds 1 and 2) would have been shown with its OLD draft. Packets are now built **live from the campaign's current row** when the page opens; the brief, blind label, sitting and order stay as drawn; a draft answering the approver's own earlier revise carries the neutral line "This is a revised draft." C01-04's opens before its re-decision: 4 (all on 1 December, 16:00 UTC).
 
+### 2.80 Three revise regenerations aborted by provider 503s: re-run each once (owner, 5 December 2026)
+**Facts.** Both sittings were worked on 4 December: 38 decisions, all recorded, matching the DB.
+Three revise regenerations, C01-11, C01-14, C01-15, were aborted by the circuit breaker on
+`provider_unavailable` (3 consecutive Gemini 503s, 18:55-18:58 UTC). No registered rule covered an
+infrastructure failure inside a revision round (the attempt and re-run rules are written for
+generation). Stopped; nothing retried. **Ruling (owner): re-run each once.**
+
+**How (the assistant's design, recorded).** The same run continues from its own graph checkpoint
+(`recover_pipeline`): same campaign, same recorded revise decision; finished nodes are not re-run,
+the node the breaker stopped is. A new run would have restarted the campaign and lost the request.
+`scripts/rerun_revision.py` refuses unless the run is `failed` on an infrastructure kind, its latest
+decision is `revise`, it was never re-run, and the 15-minute wait has passed. The failed state
+(status, failure, completed_at, checkpoint step) goes to `evaluation/generation/revision_reruns.jsonl`
+and an `audit_log` row (`evaluation.revision_rerun`) in the transaction that returns the run to
+`awaiting_approval`. No approval row is written: the decisions on the regenerated drafts are the
+owner's clicks. The failed attempt's 3 unavailable calls stay in the ledger and count toward the
+run's 20-call cap, as 503 retries in any revision round do.
+
 ### 2.19 Who approves the ten campaigns for 8 November
 The owner's instruction was to "approve them yourself first and record how many you revised". **The approver is a human (`Rules.md` T6;
 `approvals.approver_id` is a member holding the approver role): an AI cannot approve a campaign**, and a revise count produced by an AI reading would not be the human approver's
