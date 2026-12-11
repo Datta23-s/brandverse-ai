@@ -1,0 +1,633 @@
+{
+ "runs": [
+  {
+   "n": 1,
+   "tuning": "T01",
+   "run": "dc637297-7fc2-41e2-a8b9-463fdb133f0b",
+   "a1": {
+    "positioning": "For young renters hosting friends at home, this wireless speaker with 12-hour battery and Bluetooth 5.3 is the ideal choice for music.",
+    "differentiators": [
+     {
+      "text": "Battery lasts 12 hours for long listening sessions",
+      "claim_ids": [
+       "c1"
+      ]
+     },
+     {
+      "text": "Pairs over Bluetooth 5.3",
+      "claim_ids": [
+       "c2"
+      ]
+     },
+     {
+      "text": "Splash resistant to IPX5",
+      "claim_ids": [
+       "c3"
+      ]
+     }
+    ],
+    "claim_inventory": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "dropped_unattributed": 0,
+    "channels": [
+     "social media ads",
+     "email campaigns"
+    ],
+    "messaging_pillars": [
+     "Reliable battery life for gatherings",
+     "Seamless wireless connection"
+    ]
+   },
+   "a3": {
+    "personas": [
+     {
+      "id": "p1",
+      "summary": "Apartment hosts, 20-30, looking for background music for gatherings, discover through social media, objection: battery life during long nights",
+      "jobs_to_be_done": [
+       "play music in small rooms",
+       "connect phone wirelessly",
+       "resist accidental spills"
+      ],
+      "objections": [
+       "will battery last",
+       "is connection stable",
+       "can it handle water exposure"
+      ],
+      "channels": [
+       "social media",
+       "search engines",
+       "tech blogs"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    "social media ads",
+    "email campaigns"
+   ],
+   "messaging_pillars": [
+    "Reliable battery life for gatherings",
+    "Seamless wireless connection"
+   ],
+   "positioning": "For young renters hosting friends at home, this wireless speaker with 12-hour battery and Bluetooth 5.3 is the ideal choice for music.",
+   "personas": [
+    {
+     "id": "p1",
+     "summary": "Apartment hosts, 20-30, looking for background music for gatherings, discover through social media, objection: battery life during long nights",
+     "jobs_to_be_done": [
+      "play music in small rooms",
+      "connect phone wirelessly",
+      "resist accidental spills"
+     ],
+     "objections": [
+      "will battery last",
+      "is connection stable",
+      "can it handle water exposure"
+     ],
+     "channels": [
+      "social media",
+      "search engines",
+      "tech blogs"
+     ]
+    }
+   ],
+   "calls": [
+    {
+     "agent": "A1",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a1_positioning@v3"
+    },
+    {
+     "agent": "A3",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a3_personas@v1"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "tuning": "T03",
+   "run": "fc6e3b5f-6a12-4cc2-8702-d7871b56ef5f",
+   "a1": {
+    "positioning": "For college students who commute by bus during the monsoon, this daypack holds 28 litres and comes with a rain cover.",
+    "differentiators": [
+     {
+      "text": "Keeps your belongings dry during the monsoon with an included rain cover.",
+      "claim_ids": [
+       "c3"
+      ]
+     },
+     {
+      "text": "Accommodates your daily items with a 28-litre capacity.",
+      "claim_ids": [
+       "c1"
+      ]
+     },
+     {
+      "text": "Includes a padded laptop sleeve for 15-inch devices.",
+      "claim_ids": [
+       "c2"
+      ]
+     }
+    ],
+    "claim_inventory": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "dropped_unattributed": 0,
+    "channels": [
+     "transit ads on buses",
+     "social media ads for students"
+    ],
+    "messaging_pillars": [
+     "Monsoon protection for daily commutes",
+     "Spacious daily capacity"
+    ]
+   },
+   "a3": {
+    "personas": [
+     {
+      "id": "p1",
+      "summary": "College commuters carrying laptops, 18-24, discover through campus flyers, objection: lacks security",
+      "jobs_to_be_done": [
+       "carry daily study materials",
+       "protect laptop from rain"
+      ],
+      "objections": [
+       "too bulky for crowded buses",
+       "uncomfortable straps"
+      ],
+      "channels": [
+       "campus posters",
+       "student union boards",
+       "local bus shelters"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    "transit ads on buses",
+    "social media ads for students"
+   ],
+   "messaging_pillars": [
+    "Monsoon protection for daily commutes",
+    "Spacious daily capacity"
+   ],
+   "positioning": "For college students who commute by bus during the monsoon, this daypack holds 28 litres and comes with a rain cover.",
+   "personas": [
+    {
+     "id": "p1",
+     "summary": "College commuters carrying laptops, 18-24, discover through campus flyers, objection: lacks security",
+     "jobs_to_be_done": [
+      "carry daily study materials",
+      "protect laptop from rain"
+     ],
+     "objections": [
+      "too bulky for crowded buses",
+      "uncomfortable straps"
+     ],
+     "channels": [
+      "campus posters",
+      "student union boards",
+      "local bus shelters"
+     ]
+    }
+   ],
+   "calls": [
+    {
+     "agent": "A1",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a1_positioning@v3"
+    },
+    {
+     "agent": "A3",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a3_personas@v1"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "tuning": "T05",
+   "run": "8104e97e-c091-458e-a7c0-4af05479853a",
+   "a1": {
+    "positioning": "For first-time skincare buyers aged 18-24, try our fragrance-free face wash with 2% niacinamide for your daily routine.",
+    "differentiators": [
+     {
+      "text": "Formulated with 2% niacinamide.",
+      "claim_ids": [
+       "c1"
+      ]
+     },
+     {
+      "text": "Completely free of added fragrance.",
+      "claim_ids": [
+       "c2"
+      ]
+     },
+     {
+      "text": "Convenient 100 ml tube size.",
+      "claim_ids": [
+       "c3"
+      ]
+     }
+    ],
+    "claim_inventory": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "dropped_unattributed": 0,
+    "channels": [
+     "short-form video on Instagram",
+     "TikTok ads for trial packs"
+    ],
+    "messaging_pillars": [
+     "Daily Skincare Routine",
+     "Fragrance-Free Care"
+    ]
+   },
+   "a3": {
+    "personas": [
+     {
+      "id": "p1",
+      "summary": "First-time skincare explorers, 18-24, looking for gentle daily cleansing, discover through social media, objection: might dry skin",
+      "jobs_to_be_done": [
+       "find a gentle cleanser",
+       "establish a daily routine",
+       "try a starter product"
+      ],
+      "objections": [
+       "might dry skin",
+       "unfamiliar ingredients",
+       "complex steps"
+      ],
+      "channels": [
+       "social media",
+       "search engines",
+       "beauty blogs"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    "short-form video on Instagram",
+    "TikTok ads for trial packs"
+   ],
+   "messaging_pillars": [
+    "Daily Skincare Routine",
+    "Fragrance-Free Care"
+   ],
+   "positioning": "For first-time skincare buyers aged 18-24, try our fragrance-free face wash with 2% niacinamide for your daily routine.",
+   "personas": [
+    {
+     "id": "p1",
+     "summary": "First-time skincare explorers, 18-24, looking for gentle daily cleansing, discover through social media, objection: might dry skin",
+     "jobs_to_be_done": [
+      "find a gentle cleanser",
+      "establish a daily routine",
+      "try a starter product"
+     ],
+     "objections": [
+      "might dry skin",
+      "unfamiliar ingredients",
+      "complex steps"
+     ],
+     "channels": [
+      "social media",
+      "search engines",
+      "beauty blogs"
+     ]
+    }
+   ],
+   "calls": [
+    {
+     "agent": "A1",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a1_positioning@v3"
+    },
+    {
+     "agent": "A3",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a3_personas@v1"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "tuning": "T07",
+   "run": "28da9de8-ad3c-402f-9632-d0ba9e0b3e3c",
+   "a1": {
+    "positioning": "For gym beginners in their twenties wanting to grow repeat purchases, choose this chocolate flavour whey protein that fits a post-workout routine with 24 g of protein per serving.",
+    "differentiators": [
+     {
+      "text": "Contains 24 g of protein per serving in a 1 kg pack",
+      "claim_ids": [
+       "c1",
+       "c2"
+      ]
+     },
+     {
+      "text": "Available in chocolate flavour and fits a post-workout routine",
+      "claim_ids": [
+       "c3",
+       "d1"
+      ]
+     }
+    ],
+    "claim_inventory": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "dropped_unattributed": 0,
+    "channels": [
+     "fitness influencer partnerships on TikTok",
+     "targeted social media ads on Instagram"
+    ],
+    "messaging_pillars": [
+     "Post-workout nutrition for beginners",
+     "Great chocolate taste and serving size"
+    ]
+   },
+   "a3": {
+    "personas": [
+     {
+      "id": "p1",
+      "summary": "Fitness newcomers in their twenties, wanting convenient post-workout nutrition, discover through fitness blogs, objection: taste and mixability",
+      "jobs_to_be_done": [
+       "support post-workout recovery",
+       "build muscle effectively",
+       "maintain a simple nutrition routine"
+      ],
+      "objections": [
+       "taste and mixability",
+       "unfamiliar ingredients",
+       "cost per serving"
+      ],
+      "channels": [
+       "fitness blogs",
+       "social media ads",
+       "in-store displays"
+      ]
+     },
+     {
+      "id": "p2",
+      "summary": "Busy young professionals starting gym routines, seeking quick protein intake, discover through word of mouth, objection: preparation time",
+      "jobs_to_be_done": [
+       "save time on meal prep",
+       "meet daily protein goals",
+       "maintain energy levels"
+      ],
+      "objections": [
+       "preparation time",
+       "storing bulky packs",
+       "digestive comfort"
+      ],
+      "channels": [
+       "podcast ads",
+       "gym partner recommendations",
+       "search engines"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    "fitness influencer partnerships on TikTok",
+    "targeted social media ads on Instagram"
+   ],
+   "messaging_pillars": [
+    "Post-workout nutrition for beginners",
+    "Great chocolate taste and serving size"
+   ],
+   "positioning": "For gym beginners in their twenties wanting to grow repeat purchases, choose this chocolate flavour whey protein that fits a post-workout routine with 24 g of protein per serving.",
+   "personas": [
+    {
+     "id": "p1",
+     "summary": "Fitness newcomers in their twenties, wanting convenient post-workout nutrition, discover through fitness blogs, objection: taste and mixability",
+     "jobs_to_be_done": [
+      "support post-workout recovery",
+      "build muscle effectively",
+      "maintain a simple nutrition routine"
+     ],
+     "objections": [
+      "taste and mixability",
+      "unfamiliar ingredients",
+      "cost per serving"
+     ],
+     "channels": [
+      "fitness blogs",
+      "social media ads",
+      "in-store displays"
+     ]
+    },
+    {
+     "id": "p2",
+     "summary": "Busy young professionals starting gym routines, seeking quick protein intake, discover through word of mouth, objection: preparation time",
+     "jobs_to_be_done": [
+      "save time on meal prep",
+      "meet daily protein goals",
+      "maintain energy levels"
+     ],
+     "objections": [
+      "preparation time",
+      "storing bulky packs",
+      "digestive comfort"
+     ],
+     "channels": [
+      "podcast ads",
+      "gym partner recommendations",
+      "search engines"
+     ]
+    }
+   ],
+   "calls": [
+    {
+     "agent": "A1",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a1_positioning@v3"
+    },
+    {
+     "agent": "A3",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a3_personas@v1"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "tuning": "T09",
+   "run": "434f232d-c7c1-4a17-b70a-d92e7630f8a4",
+   "a1": {
+    "positioning": "For working professionals who sleep poorly, choose our memory foam pillow with a 100-night trial and washable cover to improve rest.",
+    "differentiators": [
+     {
+      "text": "Made with memory foam for comfortable sleep.",
+      "claim_ids": [
+       "c1"
+      ]
+     },
+     {
+      "text": "Features a removable washable cover for easy cleaning.",
+      "claim_ids": [
+       "c2"
+      ]
+     },
+     {
+      "text": "Try it risk-free with our 100-night trial.",
+      "claim_ids": [
+       "c3"
+      ]
+     }
+    ],
+    "claim_inventory": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "dropped_unattributed": 0,
+    "channels": [
+     "search ads",
+     "social media display ads"
+    ],
+    "messaging_pillars": [
+     "Quality memory foam for better sleep",
+     "Risk-free trial period"
+    ]
+   },
+   "a3": {
+    "personas": [
+     {
+      "id": "p1",
+      "summary": "Busy working professionals, 30-45, trying to improve sleep quality, discover through search engines, objection: is the trial genuine",
+      "jobs_to_be_done": [
+       "Improve night sleep",
+       "Relieve neck discomfort",
+       "Find easy-to-clean bedding"
+      ],
+      "objections": [
+       "Is the trial genuine",
+       "Will it suit side sleeping",
+       "Is maintenance difficult"
+      ],
+      "channels": [
+       "Search engines",
+       "Home furnishing blogs",
+       "Social media ads"
+      ]
+     },
+     {
+      "id": "p2",
+      "summary": "Quality-focused remote workers, 25-40, trying to upgrade bedroom comfort, discover through review sites, objection: does memory foam retain heat",
+      "jobs_to_be_done": [
+       "Upgrade bedroom setup",
+       "Ensure proper spinal alignment"
+      ],
+      "objections": [
+       "Does memory foam retain heat",
+       "Is the cover durable"
+      ],
+      "channels": [
+       "Review sites",
+       "Design forums",
+       "Brand website"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    "search ads",
+    "social media display ads"
+   ],
+   "messaging_pillars": [
+    "Quality memory foam for better sleep",
+    "Risk-free trial period"
+   ],
+   "positioning": "For working professionals who sleep poorly, choose our memory foam pillow with a 100-night trial and washable cover to improve rest.",
+   "personas": [
+    {
+     "id": "p1",
+     "summary": "Busy working professionals, 30-45, trying to improve sleep quality, discover through search engines, objection: is the trial genuine",
+     "jobs_to_be_done": [
+      "Improve night sleep",
+      "Relieve neck discomfort",
+      "Find easy-to-clean bedding"
+     ],
+     "objections": [
+      "Is the trial genuine",
+      "Will it suit side sleeping",
+      "Is maintenance difficult"
+     ],
+     "channels": [
+      "Search engines",
+      "Home furnishing blogs",
+      "Social media ads"
+     ]
+    },
+    {
+     "id": "p2",
+     "summary": "Quality-focused remote workers, 25-40, trying to upgrade bedroom comfort, discover through review sites, objection: does memory foam retain heat",
+     "jobs_to_be_done": [
+      "Upgrade bedroom setup",
+      "Ensure proper spinal alignment"
+     ],
+     "objections": [
+      "Does memory foam retain heat",
+      "Is the cover durable"
+     ],
+     "channels": [
+      "Review sites",
+      "Design forums",
+      "Brand website"
+     ]
+    }
+   ],
+   "calls": [
+    {
+     "agent": "A1",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a1_positioning@v3"
+    },
+    {
+     "agent": "A3",
+     "tier": "standard",
+     "outcome": "provider_unavailable",
+     "finish_reason": null,
+     "prompt": "a3_personas@v1"
+    },
+    {
+     "agent": "A3",
+     "tier": "standard",
+     "outcome": "ok",
+     "finish_reason": "stop",
+     "prompt": "a3_personas@v1"
+    }
+   ]
+  }
+ ],
+ "strategies_with_channel_and_pillar": "5 of 5",
+ "personas_with_channels": "7 of 7",
+ "verdict": "PASS"
+}

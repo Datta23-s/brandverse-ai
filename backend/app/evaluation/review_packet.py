@@ -43,6 +43,29 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     ("gates", "9. Automated gate results"),
     ("gaps", "10. Declared gaps"),
 )
+# AMENDMENT 7d (draft; decision-log 2.81), item (c): the strategy's channels and messaging pillars
+# in their own section. A queue uses ONE layout for every packet: round 1 keeps `SECTIONS` (its
+# remaining 10 look as the other 28 did); a round-2 queue built under 7d uses this one.
+SECTIONS_V2: tuple[tuple[str, str], ...] = (
+    ("brief", "1. The brief"),
+    ("copy", "2. The copy"),
+    ("positioning", "3. Positioning"),
+    ("strategy_plan", "4. Channels and messaging pillars"),
+    ("personas", "5. Customer personas"),
+    ("insights", "6. Market insights used for the copy"),
+    ("competitors", "7. Competitor messages"),
+    ("evidence", "8. Evidence sources"),
+    ("claims", "9. The product's claims (for Gate 1)"),
+    ("gates", "10. Automated gate results"),
+    ("gaps", "11. Declared gaps"),
+)
+LAYOUTS = {"v1": SECTIONS, "v2": SECTIONS_V2}
+
+
+def layout_of(sections: dict[str, Any]) -> str:
+    """Which layout a stored packet was built with (a queue's packets all share one)."""
+    return "v2" if "strategy_plan" in sections else "v1"
+
 
 # The pipeline stage each agent stands for, so a gap is described without naming the agent.
 _STAGE = {
@@ -92,6 +115,7 @@ def build_packet(
     personas: list[dict[str, Any]] | None,
     claims: list[tuple[str, str]],
     gaps: list[dict[str, Any]] | None,
+    layout: str = "v1",
 ) -> Packet:
     """`claims` is (claim_type, text) for the product's live claims. Every other input is the row
     as stored; only the named fields below are read from it."""
@@ -103,6 +127,11 @@ def build_packet(
     out["copy"] = [f"{k}: {v}" for k, v in copy.items()] or NOT_PRODUCED
     pos = strategy.get("positioning")
     out["positioning"] = [str(pos)] if pos else NOT_PRODUCED
+    if layout == "v2":
+        plan = [f"Channel: {c}" for c in strategy.get("channels") or []] + [
+            f"Messaging pillar: {p}" for p in strategy.get("messaging_pillars") or []
+        ]
+        out["strategy_plan"] = plan or NOT_PRODUCED
     out["personas"] = [
         " | ".join(
             [f"Summary: {p.get('summary', '')}"]
@@ -151,15 +180,16 @@ def build_packet(
         f"The {_STAGE.get(str(g.get('agent')), 'a')} stage did not complete"
         for g in gaps or []
     ] or NONE_DECLARED  # fmt: skip
-    if tuple(out) != tuple(k for k, _ in SECTIONS):  # the same layout, always
-        raise RuntimeError("a packet's sections differ from SECTIONS")
-    return Packet(label, out)
+    keys = [k for k, _ in LAYOUTS[layout]]
+    if set(out) != set(keys):  # the same layout, always
+        raise RuntimeError("a packet's sections differ from its layout")
+    return Packet(label, {k: out[k] for k in keys})
 
 
 def render_html(packet: Packet) -> str:
     """The packet as an HTML fragment: the label, then every section in order."""
     parts = [f"<h2>{escape(packet.label)}</h2>"]
-    for key, title in SECTIONS:
+    for key, title in LAYOUTS[layout_of(packet.sections)]:
         body = packet.sections[key]
         parts.append(f"<h3>{escape(title)}</h3>")
         if isinstance(body, str):

@@ -37,6 +37,9 @@ from app.llm.prompts import PromptLibrary
 from app.llm.registry import Tier
 
 A1_POSITIONING = ("a1_positioning", "v2")
+# Amendment 7d (draft; decision-log 2.81): PRD step 9 asks the strategy for positioning, channels
+# and messaging pillars. The same single A1 call returns all three; no call is added to any arm.
+A1_POSITIONING_7D = ("a1_positioning", "v3")
 MAX_DIFFERENTIATORS = 5
 
 
@@ -47,11 +50,26 @@ class _RawPositioning(BaseModel):
     differentiators: list[Differentiator] = Field(default_factory=list, max_length=8)
 
 
+class _RawStrategy7d(_RawPositioning):
+    """No default on either list: a field with a default leaves the provider schema's `required`,
+    and the model then omits it (the persona `channels` defect, decision-log 2.81)."""
+
+    channels: list[str] = Field(min_length=1, max_length=3)
+    messaging_pillars: list[str] = Field(min_length=1, max_length=3)
+
+
+# By the 7d switch (module level, so tests/test_llm_request_body.py checks both schemas).
+_SCHEMAS: dict[bool, type[_RawPositioning]] = {False: _RawPositioning, True: _RawStrategy7d}
+
+
 class ProductBrandAnalyst:
     id = "A1"
 
-    def __init__(self, gateway: LLMGateway, prompts: PromptLibrary) -> None:
+    def __init__(
+        self, gateway: LLMGateway, prompts: PromptLibrary, *, amendment_7d: bool = False
+    ) -> None:
         self._gateway, self._prompts = gateway, prompts
+        self._7d = amendment_7d
 
     async def run(self, state: Mapping[str, Any], ctx: AgentContext) -> ProductBrandOutput:
         inventory = [c.id for c in ctx.truth.active("verified")]
@@ -61,9 +79,9 @@ class ProductBrandAnalyst:
         product = state.get("product") or {}
         truth = state.get("truth") or {}
         raw = await self._gateway.structured(
-            _RawPositioning,
+            _SCHEMAS[self._7d],
             tier=Tier.STANDARD,
-            prompt=self._prompts.get(*A1_POSITIONING).render(
+            prompt=self._prompts.get(*(A1_POSITIONING_7D if self._7d else A1_POSITIONING)).render(
                 claims=claims_block(shown),
                 category=product.get("category") or "(not given)",
                 sector=(truth.get("sector") or "(not given)").replace("_", " "),
@@ -80,4 +98,6 @@ class ProductBrandAnalyst:
             differentiators=kept[:MAX_DIFFERENTIATORS],
             claim_inventory=inventory,
             dropped_unattributed=len(raw.differentiators) - len(kept),
+            channels=[" ".join(c.split()) for c in getattr(raw, "channels", [])],
+            messaging_pillars=[" ".join(p.split()) for p in getattr(raw, "messaging_pillars", [])],
         )

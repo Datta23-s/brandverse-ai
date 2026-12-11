@@ -499,9 +499,14 @@ class Nodes:
             if self.d.injection is None or state.get("arm", "proposed") != "proposed"
             else select_injection(state.get("memory_hits", []), self.d.injection).record()
         )
+        a1 = outputs.get("A1", {})
+        # Amendment 7d (draft): PRD step 9's channels and messaging pillars, stored only when A1
+        # returned them (the switch on), so a strategy without 7d keeps its round-1 shape.
+        step9 = {k: a1[k] for k in ("channels", "messaging_pillars") if a1.get(k)}
         return {
             "injection": injection,
             "strategy": {
+                **step9,
                 "positioning": outputs.get("A1", {}).get("positioning"),
                 "claims": outputs.get("A1", {}).get("claim_inventory", []),
                 "personas": [p["id"] for p in state.get("personas", [])],

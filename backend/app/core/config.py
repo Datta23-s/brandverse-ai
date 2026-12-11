@@ -170,6 +170,12 @@ class Settings(BaseSettings):
     # longest a live call can stay pending — (waits + 1) x timeout + total wait = 330 s at the
     # defaults — or an in-flight call would be miscounted as abandoned; checked below.
     llm_pending_expiry_s: int = Field(default=900, ge=60)
+    # AMENDMENT 7d (DRAFT, owner 2026-12-05; decision-log 2.81): PRD step 9's strategy fields.
+    # Set, A1 also returns channels and messaging pillars (each 1-3, schema-required; prompt
+    # a1_positioning@v3), the strategy stores them, and A3's persona `channels` is required with at
+    # least one item. Off by default: round 1 (and its remaining regenerations) runs without it;
+    # the evaluation turns it on from round 2's first call only once 7d is registered.
+    amendment_7d: bool = False
     # The strong tier (20 requests/day, shared with the evaluation) is REFUSED unless this is set.
     # Development, tests and smoke calls never reach it; set it only for evaluation runs.
     llm_allow_strong_tier: bool = False

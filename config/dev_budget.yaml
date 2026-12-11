@@ -48,6 +48,10 @@ databases:
   # Created 1 December for guard test 2: at most 30 more Standard A3 captures (decision-log 2.72).
   # A NEW database: rebuilding the first would erase its 20 calls from this count.
   brandverse_a3_capture2: 0
+  # Created 5 December for Amendment 7d's test before registration: 5 dev runs (A1 + A3, switch on,
+  # at most 4 Standard calls each), outside the evaluation database and budget (owner, decision-log
+  # 2.81; scripts/amendment7d_dev_test.py).
+  brandverse_7d_test: 0
 
 # THE CONDITION on the ceiling (owner, 2026-11-01): no call of any tier until it is confirmed in
 # writing that no billing account is linked to Cloud project `brandverse-ai`. Only the owner can read

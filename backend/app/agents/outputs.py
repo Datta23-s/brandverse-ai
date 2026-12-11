@@ -87,6 +87,9 @@ class ProductBrandOutput(BaseModel):
     differentiators: list[Differentiator] = Field(default_factory=list)
     claim_inventory: list[str] = Field(default_factory=list)
     dropped_unattributed: int = 0
+    # Amendment 7d (draft): PRD step 9. Empty unless the switch is on (app/core/config.py).
+    channels: list[str] = Field(default_factory=list)
+    messaging_pillars: list[str] = Field(default_factory=list)
 
 
 class MarketItem(BaseModel):

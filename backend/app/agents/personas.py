@@ -61,6 +61,29 @@ class _RawPersonas(BaseModel):
     personas: list[_RawPersona] = Field(min_length=1, max_length=3)
 
 
+# AMENDMENT 7d (draft; decision-log 2.81). WHERE THE CHANNELS WERE LOST: `_RawPersona.channels` has
+# `default_factory=list`, so Pydantic leaves it out of the JSON schema's `required` and the provider
+# schema asks only for `summary`. The model writes summary, jobs and objections and stops before the
+# last optional field (17 of 20 raw 7c captures have no "channels" key); the default fills [] and
+# the reply validates. 23 of 23 round-1 personas: channels empty. Under 7d the field is required,
+# with at least one item, so an answer without it fails validation and is repaired.
+class _RawPersona7d(_RawPersona):
+    channels: list[str] = Field(min_length=1, max_length=3)
+
+
+class _RawPersonas7d(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    personas: list[_RawPersona7d] = Field(min_length=1, max_length=3)
+
+
+# By the 7d switch (module level, so tests/test_llm_request_body.py checks both schemas).
+_SCHEMAS: dict[bool, type[_RawPersonas] | type[_RawPersonas7d]] = {
+    False: _RawPersonas,
+    True: _RawPersonas7d,
+}
+
+
 def evidence_titles(findings: list[Mapping[str, Any]]) -> str:
     titles = [str(f["title"]).strip() for f in findings if f.get("title")][:MAX_TITLES]
     return "\n".join(f"- {t}" for t in titles) or "(none)"
@@ -69,8 +92,11 @@ def evidence_titles(findings: list[Mapping[str, Any]]) -> str:
 class PersonaAnalyst:
     id = "A3"
 
-    def __init__(self, gateway: LLMGateway, prompts: PromptLibrary) -> None:
+    def __init__(
+        self, gateway: LLMGateway, prompts: PromptLibrary, *, amendment_7d: bool = False
+    ) -> None:
         self._gateway, self._prompts = gateway, prompts
+        self._7d = amendment_7d
 
     async def run(self, state: Mapping[str, Any], ctx: AgentContext) -> CustomerOutput:
         product = state.get("product") or {}
@@ -83,7 +109,7 @@ class PersonaAnalyst:
             evidence=evidence_titles(list(state.get("findings", []))),
         )
         raw = await self._gateway.structured(
-            _RawPersonas,
+            _SCHEMAS[self._7d],
             tier=Tier.STANDARD,
             prompt=prompt,
             ctx=ctx.call_context(self.id),

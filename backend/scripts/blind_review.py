@@ -34,7 +34,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 
-from app.evaluation.review_packet import Packet, build_packet, render_html
+from app.evaluation.review_packet import Packet, build_packet, layout_of, render_html
 
 REPO = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO / "evaluation" / "rating"
@@ -68,7 +68,7 @@ async def personas_for(url: str, run_ids: list[str]) -> dict[str, list[dict[str,
     return out
 
 
-def build(seed: int, url: str, name: str | None = None) -> str:
+def build(seed: int, url: str, name: str | None = None, layout: str = "v1") -> str:
     from app.evaluation.blind import present
     from scripts.blind_presentation import load_campaigns
 
@@ -122,6 +122,7 @@ def build(seed: int, url: str, name: str | None = None) -> str:
                 personas=personas.get(run_id) or [p for p in stored if isinstance(p, dict)],
                 claims=[(str(k), str(t)) for k, t in claims[campaign.campaign_id]],
                 gaps=gaps,
+                layout=layout,  # v1 for round 1; v2 (Amendment 7d's strategy section) after
             )
             review.append({"sitting": batch.number, "label": label, "sections": packet.sections})
             routing[label] = run_id
@@ -310,6 +311,7 @@ def create_review_app(name: str, url: str, redis_url: str) -> Any:
             objective=brief["Objective"], creative=creative, strategy=strategy,
             validation=validation, personas=personas,
             claims=[(str(k), str(t)) for k, t in claims], gaps=gaps,
+            layout=layout_of(review[label]["sections"]),  # the queue's own layout
         )  # fmt: skip
         return packet, round_ < max_rounds, bool(revised)
 
@@ -557,6 +559,7 @@ def main() -> int:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--name", default=None)
     p.add_argument("--worker", action="store_true", help="start the evaluation worker (live)")
+    p.add_argument("--layout", choices=("v1", "v2"), default="v1", help="packet layout (7d: v2)")
     a = p.parse_args()
     if a.command == "dryrun":
         url = dryrun()
@@ -565,7 +568,7 @@ def main() -> int:
               f"--database-url {url}")  # fmt: skip
         return 0
     if a.command == "build":
-        build(a.seed, a.database_url, a.name)
+        build(a.seed, a.database_url, a.name, layout=a.layout)
         return 0
     from scripts.evaluation_generate import REDIS_URL
 

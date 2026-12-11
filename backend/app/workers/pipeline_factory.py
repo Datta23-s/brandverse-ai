@@ -153,9 +153,9 @@ async def open_pipeline(
         )
         agents = {
             **mock_agents(),
-            "A1": ProductBrandAnalyst(gateway, prompts),
+            "A1": ProductBrandAnalyst(gateway, prompts, amendment_7d=settings.amendment_7d),
             "A2": MarketAnalyst(gateway, prompts),
-            "A3": PersonaAnalyst(gateway, prompts),
+            "A3": PersonaAnalyst(gateway, prompts, amendment_7d=settings.amendment_7d),
             "A6": CopyWriter(gateway, prompts),
             "A7": RiskReader(gateway, prompts),
             "BASELINE_A": BaselineWriter(gateway, prompts),

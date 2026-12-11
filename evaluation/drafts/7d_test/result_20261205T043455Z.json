@@ -1,0 +1,87 @@
+{
+ "runs": [
+  {
+   "n": 1,
+   "tuning": "T01",
+   "run": "9478477b-6744-4882-9118-6e5fb8344853",
+   "a1": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "a3": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "channels": [],
+   "messaging_pillars": [],
+   "positioning": null,
+   "personas": [],
+   "calls": []
+  },
+  {
+   "n": 2,
+   "tuning": "T03",
+   "run": "8e09046a-bf47-4ed1-b1e5-f52042a244b5",
+   "a1": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "a3": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "channels": [],
+   "messaging_pillars": [],
+   "positioning": null,
+   "personas": [],
+   "calls": []
+  },
+  {
+   "n": 3,
+   "tuning": "T05",
+   "run": "01a90180-facc-4327-8124-c52a65113a17",
+   "a1": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "a3": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "channels": [],
+   "messaging_pillars": [],
+   "positioning": null,
+   "personas": [],
+   "calls": []
+  },
+  {
+   "n": 4,
+   "tuning": "T07",
+   "run": "ed4190a7-7b31-48c4-9bfd-5bbf40ea610d",
+   "a1": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "a3": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "channels": [],
+   "messaging_pillars": [],
+   "positioning": null,
+   "personas": [],
+   "calls": []
+  },
+  {
+   "n": 5,
+   "tuning": "T09",
+   "run": "49859bf7-648b-44a1-9bd1-c1c85e861353",
+   "a1": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "a3": {
+    "raised": "DevBudgetRefused: refused: database 'brandverse_7d_test' is not listed in config/dev_budget.yaml, so its calls cannot be added to the development tally; list it first"
+   },
+   "channels": [],
+   "messaging_pillars": [],
+   "positioning": null,
+   "personas": [],
+   "calls": []
+  }
+ ],
+ "strategies_with_channel_and_pillar": "0 of 5",
+ "personas_with_channels": "0 of 0",
+ "verdict": "FAIL"
+}
