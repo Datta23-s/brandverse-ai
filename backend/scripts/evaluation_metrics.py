@@ -1,5 +1,7 @@
 """Print the evaluation's figures: ARR, SRR, CR, LR, the depth pair with its attribution, the
-scheduling defects and the sample declaration. ZERO model calls — it only reads.
+scheduling defects and the sample declaration (section 4); then section 5's mean/SD and paired
+comparison, section 6's Cohen's kappa per rubric dimension, and the PRD section 7.1 cost per
+approved campaign. ZERO model calls — it only reads.
 
     PYTHONPATH=. uv run python -m scripts.evaluation_metrics --database-url <url> \
         [--seconds-per-search 3.41] [--snapshot C:/BrandverseData/evaluation-snapshot] [--json out]
@@ -11,12 +13,19 @@ the frozen configuration; nothing is recomputed from a model.
 The unit costs for LR's derived parts are read from the RECORDING (`--snapshot`), never from the
 evaluation's own replayed runs, because replay removed the web by construction. Without `--snapshot`
 the LR lines say so and the other three figures are printed as usual.
+
+Sections 5 and 6 and the cost analysis print their PENDING state honestly when there is nothing
+yet: section 6's kappa has no raters (threat V21) and the cost section has no approved campaigns
+until the owner's round-1 approvals exist. Neither reads nor fabricates any rating or approval. The
+section 5 normality gate stays the owner's open decision (`app/evaluation/statistics.py`): both
+p-values are reported and neither is selected.
 """
 
 import argparse
 import asyncio
 import json
 import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
 from uuid import UUID
@@ -24,7 +33,10 @@ from uuid import UUID
 import psycopg
 from psycopg import AsyncConnection
 
+from app.evaluation.cost import CostReport, build_cost_report
+from app.evaluation.kappa import LabelPair, kappa_lines, per_dimension_kappa
 from app.evaluation.metrics import (
+    PairedRequest,
     UnitCosts,
     build_report,
     evaluation_invalidations,
@@ -33,11 +45,29 @@ from app.evaluation.metrics import (
     schema_failures,
 )
 from app.evaluation.necessity_decomposition import Bands
+from app.evaluation.statistics import statistics_lines
 from app.memory.scoring import load_scoring
 
 # The recording's measured per-search duration (session 2, n = 63: median 3.41 s, mean 3.54 s;
 # decision-log and evaluation-plan). Passed in, and printed with the figure it produces.
 DEFAULT_SECONDS_PER_SEARCH = 3.41
+
+
+def extra_section_lines(
+    paired: Sequence[PairedRequest],
+    cost_report: CostReport,
+    *,
+    ratings_by_dimension: Mapping[str, Sequence[LabelPair]] | None = None,
+) -> list[str]:
+    """Section 5 statistics, section 6 Cohen's kappa and the PRD section 7.1 cost analysis, as lines
+    to print after the section 4 figures. Pure: it takes the already-built paired requests and cost
+    report, so it is tested without a database. `ratings_by_dimension` is empty until the two human
+    raters have scored the subset, and the kappa section then prints its pending state (threat V21)
+    rather than being omitted."""
+    out: list[str] = ["", *statistics_lines(paired)]
+    out += ["", *kappa_lines(per_dimension_kappa(ratings_by_dimension or {}))]
+    out += ["", *cost_report.lines()]
+    return out
 
 
 def evaluation_org_ids(url: str) -> list[UUID]:
@@ -68,6 +98,8 @@ async def main_async(args: argparse.Namespace) -> int:
         defects = await scheduling_defects(conn, org_ids)
         invalid = await evaluation_invalidations(conn, org_ids)
         schema = await schema_failures(conn, org_ids)
+        arm_of_run = {r.run_id: r.arm for r in records}
+        cost_report = await build_cost_report(conn, org_ids, arm_of_run)
     report = build_report(
         records,
         bands=Bands(cfg.d0_below, cfg.d2_from),
@@ -81,6 +113,9 @@ async def main_async(args: argparse.Namespace) -> int:
     print("(the frozen configuration: if it changes, every figure below is recomputed)\n")
     for line in report.lines():
         print(line)
+    extra = extra_section_lines(report.paired, cost_report)
+    for line in extra:
+        print(line)
     if args.json is not None:
         Path(args.json).write_text(  # noqa: ASYNC240 - one local file, after every read
             json.dumps(
@@ -90,6 +125,7 @@ async def main_async(args: argparse.Namespace) -> int:
                     "excluded": [asdict(e) for e in report.excluded],
                     "linkage_disagreements": list(report.linkage_disagreements),
                     "lines": report.lines(),
+                    "extra_sections": extra,
                 },
                 indent=1,
                 default=str,
