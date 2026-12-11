@@ -224,6 +224,26 @@ infrastructure failure has no primary result and is reported as such, never drop
 
 **Scope.** All arms, from round 2's first call. **Not retroactive:** round 1 stands under Amendments 7, 7a and 7b. **A3's results are reported for round 1 and round 2 separately, never pooled.** Repairs count inside the existing per-item caps; 7c adds no strong-tier call (envelope 14 of 54).
 
+#### Amendment 7d (2026-12-09): the strategy stores channels and messaging pillars; persona channels are required
+
+*Pre-registration amendment, dated 9 December 2026, by the project owner, during round 1's approvals and before round 2's first call. **It is made after round 1's outcomes were seen**, and says so. It changes what the strategy step produces, identically in every arm that has one. Append-only: Amendments 7, 7a, 7b and 7c are not edited.*
+
+**Why.** The approver rubric's C3.1 asks the strategy for a positioning, at least one channel and at least one messaging pillar. PRD step 9 ("Campaign Strategy") lists the same three outputs. Round 1 (24 current strategies, counts only): positioning 16, channels 0, messaging pillars 0. Of the owner's 36 non-approvals, 30 cited C3.1. The strategy node (`backend/app/orchestrator/nodes.py`) stored positioning, claims, persona ids, market, gaps, injection and necessity: step 9's channels and pillars were never implemented. The review packet showed everything that existed (decision-log 2.81: a generation gap, not an instrument defect). Persona channels were lost in one place: `backend/app/agents/personas.py`, `_RawPersona.channels: list[str] = Field(default_factory=list, max_length=3)`. A field with a default is not in the JSON schema's `required`, so the provider schema asks only for `summary`; the model stops before the last optional field and the default fills `[]`. Round 1: 23 of 23 personas have empty `channels`, although `a3_personas@v1` asks for up to three.
+
+**The amendment.**
+1. **(a) The strategy step stores channels (at least 1) and messaging pillars (at least 1) as structured, schema-checked fields.** A1's one call returns them with the positioning, under `a1_positioning@v3` (v2's rules word for word, plus two: a channel is a place and says nothing about the product; a pillar rests on the listed claims or the differentiators and adds no product fact). Both are required lists of 1 to 3 with no default, so a reply without them fails validation and is repaired once (`structured_repair@v2`), like any invalid reply. **No call is added to any arm.** The strategy stores `channels` and `messaging_pillars`.
+2. **(b) Persona `channels` is required with at least one item** (`_RawPersona7d`). `a3_personas@v1` is unchanged (it already asks for them).
+3. **(c) The review packet shows the new fields in their own section**, "4. Channels and messaging pillars" (layout v2, 11 sections). A queue uses one layout for every packet: round 1's remaining 10 keep layout v1, as the other 28 saw it; round 2's queue is built with `--layout v2`.
+4. **(d) Scope.** Every arm with a strategy step (Proposed and Baseline B), from round 2's first call, through `Settings.amendment_7d`, set in the evaluation worker's environment from then on. Baseline A stays a single call by design and shows "Not produced" in the new section, as it does for positioning. **Not retroactive:** round 1 is not re-run and its decisions stand (decision-log 2.81).
+
+**What it does not do.** It does not touch round 1's records or decisions. It does not change A2, A6, A7 or the gates. A6 is not shown the pillars (it reads only `strategy.positioning`); whether it should be is outside this amendment. The rubric is unchanged: C3.1 is judged as written. **Round 1 approval outcomes do not distinguish the arms on Gate 3** (C3.1 failed in every arm because of the generation gap); this is reported with every round 1 approval result.
+
+**Test before registration (passed, 5 December 2026).** 5 dev runs on synthetic products, one per tuning-brand sector, Standard tier only, outside the evaluation database and budget. Pass rule: 5 of 5 strategies with at least 1 channel and 1 pillar, and every persona with non-empty channels. Result: 5 of 5 strategies with 2 channels and 2 pillars each; 7 of 7 personas with channels; every answer valid at the first try (no repair); 11 Standard calls, no strong call. Record: `evaluation/drafts/7d_test/result_20261205T043543Z.json`.
+
+**Risks, stated.** A required field can be answered with filler; the approver judges the content. A1's and A3's answers get slightly longer. Repairs may rise; each is a logged call within the existing caps. In the test answers, two pillars stretched the claims (for example "Great chocolate taste" where the claim is only "available in chocolate flavour"), as positionings already did in round 1.
+
+**Scope.** Proposed and Baseline B from round 2's first call; Baseline A shows "Not produced". 7d adds no strong-tier call (envelope 14 of 54).
+
 #### Registration 2 of the run order (2026-11-09): the evaluation is 8 brands x 3 campaigns; B09 and B10 are excluded
 
 *A new dated registration, not an edit. Registration 1 (5 November, 10 brands, 30 requests, 90 runs) is superseded in the open: its figures, brand order and order-line hash stay in `evaluation/run_order.yaml` beside the new ones.*

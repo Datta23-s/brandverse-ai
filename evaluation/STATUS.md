@@ -6,6 +6,13 @@ ledger or the committed records, not from memory.
 
 **Strong-tier envelope:** 14 of 54 spent (`scripts/evaluation_generate.py --envelope-status`).
 
+## 2026-12-09
+
+- **Amendment 7d registered as drafted** (owner's ruling, decision-log 2.82; `docs/evaluation-plan.md`),
+  docs-only commit before any 7d code. Applies from round 2's first call, to Proposed and Baseline B;
+  round 1 not re-run. The code stays behind `Settings.amendment_7d` (off) and is not yet committed in
+  this docs commit. Owner's next step: present the remaining 10 round 1 campaigns (7 awaiting, 3 re-runs).
+
 ## 2026-12-05
 
 - **Both sittings worked (4 Dec, 18:26-19:07 UTC); audit logs committed.** 38 decisions recorded,
@@ -37,6 +44,17 @@ ledger or the committed records, not from memory.
   Classification: **generation gap** (PRD step 9 "Campaign Strategy: positioning, channels,
   messaging pillars" is not implemented; the strategy node stores positioning + market only).
   Waiting for the owner's ruling.
+- **Owner ruled (2.81):** round 1 stands; C3.1 gap recorded (does not distinguish arms on Gate 3;
+  T1.1 rejections valid); the remaining 10 are presented once a fix plan is registered.
+  **Amendment 7d DRAFTED, not registered** (`evaluation/drafts/amendment7d_DRAFT.md`), built
+  behind `Settings.amendment_7d` (off). Persona channels were lost at `_RawPersona.channels`'
+  `default_factory` (optional in the provider schema). **Dev test: PASS** (5/5 strategies with
+  channel + pillar; 7/7 personas with channels; 11 Standard calls in `brandverse_7d_test`, dev
+  budget).
+- **Memory test, arm-free:** 14 of 24 final (2 approved, 12 rejected), 10 open. A rejected campaign
+  writes no memory (0 of 12), so a position-1 Proposed campaign that ends rejected BLOCKS its
+  brand's round 2 under the sequence-integrity rule (2.53). The Proposed count is computed sealed
+  and reported after the 24th decision.
 
 ## 2026-12-01
 

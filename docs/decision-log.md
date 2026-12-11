@@ -1287,6 +1287,52 @@ and an `audit_log` row (`evaluation.revision_rerun`) in the transaction that ret
 owner's clicks. The failed attempt's 3 unavailable calls stay in the ledger and count toward the
 run's 20-call cap, as 503 retries in any revision round do.
 
+**Outcome (5 December).** All three continued from their checkpoints and parked
+`awaiting_approval` with new drafts (2, 1 and 3 model calls). Two earlier queueings made no call
+(the worker reads JSON and the first used ARQ's default serializer; the second met the worker's
+in-memory circuit breaker still open from 4 December) and are recorded as not having happened.
+
+### 2.81 C3.1 failed in every arm: a generation gap found during evaluation; round 1 stands (owner, 5 December 2026)
+**Finding (diagnosis, read-only, counts only).** Of the owner's 36 non-approvals, 30 cited C3.1
+("strategy names a positioning, at least one channel, and at least one messaging pillar"). Across
+the 24 current strategies: positioning 16, channels 0, messaging pillars 0; the 23 personas' own
+`channels` lists are empty 23 of 23 although `a3_personas@v1` asks for up to three. PRD step 9
+("Campaign Strategy: positioning, channels, messaging pillars") was never implemented: the strategy
+node stores positioning, claims, persona ids, market, gaps, injection and necessity. The review
+packet showed everything that exists. **Classification: generation gap, not an instrument defect.**
+
+**Ruling (owner).**
+1. **Round 1 decisions stand exactly as recorded.** Nothing is rewritten or re-decided.
+2. **C3.1 failed in every arm because of a generation gap found during evaluation, so round 1
+   approval outcomes do not distinguish the arms on Gate 3.** This is reported with every round 1
+   approval result.
+3. **Gate 1 (T1.1) rejections remain valid evidence.**
+4. **Round 1 is finished under the rubric as written.** The remaining 10 campaigns (C01-02, C01-10,
+   C01-13, C02-02, C02-03, C02-05, C02-07 waiting; C01-11, C01-14, C01-15 re-run) are presented once a
+   fix plan is registered; consistency with the other 28 decisions comes first. C01-14 and C01-15
+   may each use one more revise.
+5. **Amendment 7d is drafted, not registered**: strategy channels and messaging pillars as
+   schema-checked fields, the persona channels fixed, a packet section for them; every arm with a
+   strategy step, from round 2's first call; Baseline A stays one call; round 1 not re-run. It is
+   tested first on 5 dev runs (tuning brands, outside the evaluation database and budget, Standard
+   tier only). Pass: 5 of 5 with at least 1 channel and 1 pillar, and every persona's channels
+   non-empty. A failure is reported and nothing changes.
+
+### 2.82 Amendment 7d registered as drafted (owner's ruling, 9 December 2026)
+The owner ruled to register Amendment 7d **exactly as drafted**, after the dev test passed (5 of 5
+strategies with 2 channels and 2 pillars; 7 of 7 personas with channels; no repair; 11 Standard
+calls; no strong call). It is in `docs/evaluation-plan.md`, committed **before any 7d code**. It
+applies from round 2's first call, to Proposed and Baseline B; Baseline A shows "Not produced". Round
+1 is not re-run and its decisions stand (2.81). The code sits behind `Settings.amendment_7d` (off)
+and stays off for round 1's remaining work.
+
+**Not decided here, still open:**
+1. Whether A6 should be shown the pillars (outside the four items ruled).
+2. The 7 awaiting campaigns (C01-02, C01-10, C01-13, C02-02, C02-03, C02-05, C02-07) and the re-runs
+   of C01-11, C01-14 and C01-15 are to be presented once a fix plan is registered. That condition is
+   now met; presenting them is the owner's next step. Round 2 also needs all 24 round 1 decisions
+   final (T6).
+
 ### 2.19 Who approves the ten campaigns for 8 November
 The owner's instruction was to "approve them yourself first and record how many you revised". **The approver is a human (`Rules.md` T6;
 `approvals.approver_id` is a member holding the approver role): an AI cannot approve a campaign**, and a revise count produced by an AI reading would not be the human approver's
