@@ -25,6 +25,7 @@ from app.evaluation.statistics import (
     paired_comparison,
     paired_differences,
     paired_t_test,
+    section5_lines,
     statistics_lines,
     student_t_sf_two_sided,
     wilcoxon_signed_rank,
@@ -229,6 +230,23 @@ def test_statistics_lines_are_ascii_and_cover_both_arms() -> None:
     assert "SECTION 5 STATISTICS" in text
     assert "proposed vs baseline_b" in text
     assert "baseline_a vs baseline_b" in text
+
+
+def test_section5_lines_print_exactly_the_two_registered_comparisons() -> None:
+    """§5 word for word: Proposed vs Baseline B and Proposed vs Baseline A. Not A-vs-B (that is a
+    §4 metrics figure), and both arms appear in the mean/SD block."""
+    paired = _paired([10, 12, 8, 14], [6, 7, 9, 5])
+    for i, p in enumerate(paired):
+        p.arms["baseline_a"] = _rec("baseline_a", calls=9 + i)
+    text = "\n".join(section5_lines(paired))
+    assert text.isascii()
+    assert "SECTION 5 STATISTICS" in text
+    assert "proposed vs baseline_b" in text
+    assert "proposed vs baseline_a" in text
+    assert "baseline_a vs baseline_b" not in text
+    assert "proposed work_calls:" in text
+    assert "baseline_a work_calls:" in text
+    assert "baseline_b work_calls:" in text
 
 
 def test_proposed_versus_baseline_a_is_available_from_the_primitive() -> None:

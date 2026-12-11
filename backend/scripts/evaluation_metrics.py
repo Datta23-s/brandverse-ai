@@ -25,7 +25,7 @@ import argparse
 import asyncio
 import json
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
 from uuid import UUID
@@ -33,10 +33,12 @@ from uuid import UUID
 import psycopg
 from psycopg import AsyncConnection
 
+from app.evaluation.appendix import appendix_dicts, appendix_lines
 from app.evaluation.cost import CostReport, build_cost_report
 from app.evaluation.kappa import LabelPair, kappa_lines, per_dimension_kappa
 from app.evaluation.metrics import (
     PairedRequest,
+    RunRecord,
     UnitCosts,
     build_report,
     evaluation_invalidations,
@@ -45,7 +47,7 @@ from app.evaluation.metrics import (
     schema_failures,
 )
 from app.evaluation.necessity_decomposition import Bands
-from app.evaluation.statistics import statistics_lines
+from app.evaluation.statistics import section5_lines
 from app.memory.scoring import load_scoring
 
 # The recording's measured per-search duration (session 2, n = 63: median 3.41 s, mean 3.54 s;
@@ -54,19 +56,23 @@ DEFAULT_SECONDS_PER_SEARCH = 3.41
 
 
 def extra_section_lines(
+    records: Iterable[RunRecord],
     paired: Sequence[PairedRequest],
     cost_report: CostReport,
     *,
     ratings_by_dimension: Mapping[str, Sequence[LabelPair]] | None = None,
 ) -> list[str]:
-    """Section 5 statistics, section 6 Cohen's kappa and the PRD section 7.1 cost analysis, as lines
-    to print after the section 4 figures. Pure: it takes the already-built paired requests and cost
-    report, so it is tested without a database. `ratings_by_dimension` is empty until the two human
-    raters have scored the subset, and the kappa section then prints its pending state (threat V21)
-    rather than being omitted."""
-    out: list[str] = ["", *statistics_lines(paired)]
+    """Section 5 statistics and raw per-run appendix, section 6 Cohen's kappa and the PRD section
+    7.1 cost analysis, as lines to print after the section 4 figures. Pure: it takes the run records
+    and the already-built paired requests and cost report, so it is tested without a database.
+    Section 5 prints the two registered comparisons (Proposed vs Baseline B, Proposed vs Baseline A)
+    and the appendix keeps every run, failed and capped included. `ratings_by_dimension` is empty
+    until the two human raters have scored the subset, and the kappa section then prints its pending
+    state (threat V21) rather than being omitted."""
+    out: list[str] = ["", *section5_lines(paired)]
     out += ["", *kappa_lines(per_dimension_kappa(ratings_by_dimension or {}))]
     out += ["", *cost_report.lines()]
+    out += ["", *appendix_lines(records)]
     return out
 
 
@@ -113,7 +119,7 @@ async def main_async(args: argparse.Namespace) -> int:
     print("(the frozen configuration: if it changes, every figure below is recomputed)\n")
     for line in report.lines():
         print(line)
-    extra = extra_section_lines(report.paired, cost_report)
+    extra = extra_section_lines(records, report.paired, cost_report)
     for line in extra:
         print(line)
     if args.json is not None:
@@ -126,6 +132,7 @@ async def main_async(args: argparse.Namespace) -> int:
                     "linkage_disagreements": list(report.linkage_disagreements),
                     "lines": report.lines(),
                     "extra_sections": extra,
+                    "per_run_appendix": appendix_dicts(records),
                 },
                 indent=1,
                 default=str,

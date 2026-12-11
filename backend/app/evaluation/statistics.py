@@ -348,3 +348,35 @@ def statistics_lines(
                 paired, arm, metric, baseline_arm=baseline_arm, gate=gate
             ).lines()
     return out
+
+
+# The two paired comparisons §5 registers, word for word: "Proposed vs Baseline B, Proposed vs
+# Baseline A". (The A-vs-B contrast is a §4 metrics figure, not a §5 comparison, so it is NOT here.)
+REGISTERED_COMPARISONS: tuple[tuple[str, str], ...] = (
+    ("proposed", "baseline_b"),
+    ("proposed", "baseline_a"),
+)
+
+
+def section5_lines(
+    paired: Sequence[PairedRequest],
+    *,
+    comparisons: Sequence[tuple[str, str]] = REGISTERED_COMPARISONS,
+    metrics: Sequence[str] = tuple(METRICS),
+    gate: Callable[[Sequence[float]], bool] | None = None,
+) -> list[str]:
+    """§5 exactly as registered: mean/SD per metric per arm, then the paired comparison per request
+    for each (arm, baseline) §5 names -- Proposed vs Baseline B and Proposed vs Baseline A. Unlike
+    the general `statistics_lines`, this prints the two registered comparisons rather than mirroring
+    metrics.py's each-arm-vs-Baseline-B layout, so the report matches the plan word for word."""
+    arms_seen = list(dict.fromkeys(a for pair in comparisons for a in pair))
+    out = ["SECTION 5 STATISTICS", "mean and SD per metric per arm:"]
+    for s in metric_summaries(paired, arms=arms_seen, metrics=metrics):
+        out.append(s.line())
+    out.append("paired comparison per request (difference = baseline - arm):")
+    for arm, baseline_arm in comparisons:
+        for metric in metrics:
+            out += paired_comparison(
+                paired, arm, metric, baseline_arm=baseline_arm, gate=gate
+            ).lines()
+    return out
