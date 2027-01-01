@@ -36,3 +36,13 @@
 {"label": "C02-09", "at": "2026-12-04T19:06:19+00:00", "decision": "revise", "failed_gate": "C3.1", "seconds": 28, "open_count": 1, "recorded": true}
 {"label": "C02-08", "at": "2026-12-04T19:07:07+00:00", "decision": "reject", "failed_gate": "C3.1", "seconds": 44, "open_count": 2, "recorded": true}
 {"label": "C02-09", "at": "2026-12-04T19:07:42+00:00", "decision": "reject", "failed_gate": "T1.1", "seconds": 30, "open_count": 2, "recorded": true}
+{"label": "C01-14", "at": "2027-01-01T06:04:01+00:00", "decision": "revise", "failed_gate": "C3.4", "seconds": 136, "open_count": 2, "recorded": true}
+{"label": "C01-15", "at": "2027-01-01T06:05:00+00:00", "decision": "revise", "failed_gate": "C3.3", "seconds": 55, "open_count": 2, "recorded": true}
+{"label": "C02-07", "at": "2027-01-01T06:06:56+00:00", "decision": "approve", "failed_gate": null, "seconds": 50, "open_count": 3, "recorded": true}
+{"label": "C02-05", "at": "2027-01-01T06:07:22+00:00", "decision": "approve", "failed_gate": null, "seconds": 20, "open_count": 3, "recorded": true}
+{"label": "C02-03", "at": "2027-01-01T06:07:40+00:00", "decision": "approve", "failed_gate": null, "seconds": 12, "open_count": 3, "recorded": true}
+{"label": "C02-02", "at": "2027-01-01T06:07:56+00:00", "decision": "approve", "failed_gate": null, "seconds": 11, "open_count": 3, "recorded": true}
+{"label": "C01-13", "at": "2027-01-01T06:08:21+00:00", "decision": "approve", "failed_gate": null, "seconds": 20, "open_count": 3, "recorded": true}
+{"label": "C01-11", "at": "2027-01-01T06:08:39+00:00", "decision": "approve", "failed_gate": null, "seconds": 13, "open_count": 4, "recorded": true}
+{"label": "C01-10", "at": "2027-01-01T06:08:53+00:00", "decision": "approve", "failed_gate": null, "seconds": 10, "open_count": 3, "recorded": true}
+{"label": "C01-02", "at": "2027-01-01T06:09:07+00:00", "decision": "approve", "failed_gate": null, "seconds": 7, "open_count": 5, "recorded": true}

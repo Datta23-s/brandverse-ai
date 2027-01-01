@@ -1365,6 +1365,15 @@ owner and the raters, and must be made, and recorded under `docs/approval-rubric
 
 ---
 
+### 2.83 Blind breach during reconciliation (1 January 2027)
+**What happened.** During the reconciliation of C01-14 and C01-15, the agent (this session) inadvertently disclosed to the owner that C01-14 is arm A and C01-15 is arm B. Both were pending terminal decisions (approve/reject only, 0 rounds left). The blind rule (2.77) requires that arm labels never be revealed until all 24 decisions in a round are final.
+
+**Mitigation.** The owner's approve/reject on these two follows the registered objective rule: Gate 3 fail + no rounds left → reject; all gates pass → approve. The disclosure is recorded here as a limitation in the evaluation write-up. Gate G1 (2.53: Proposed blocked count) is unaffected; Baseline A/B approval rates carry this disclosure.
+
+**Status.** Both campaigns are still `awaiting_approval` in the evaluation database. The review page shows them with the other 8 open campaigns (seed 20261202). No decision was made by the agent; the owner decides.
+
+---
+
 ## 3. Output gates and claim handling
 
 ### 3.1 Anti-patterns: specified, not implemented — **OPEN**

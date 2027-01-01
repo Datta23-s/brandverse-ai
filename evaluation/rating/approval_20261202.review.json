@@ -654,9 +654,9 @@
     "Objective: Launch awareness for the neckband"
    ],
    "copy": [
-    "body: Power through your daily commute and fitness routines with in-ear wireless neckband earphones built to keep up. Experience deep sound delivered through 10 mm drivers, supported by an impedance of 32 ohm and a frequency response of 20 Hz - 20 kHz. Enjoy up to 60 hours playback at 60% volume powered by a 300 mAh battery, and get 20 hours playback from 10 minutes of charge with ASAP Charge. Stay connected with Type-C charging, dual pairing, and a dedicated mic. These earphones feature an IPX7 rating and come with a 1 year warranty.",
-    "headline: Upgrade your commute and workouts with new in-ear wireless neckband earphones",
-    "call_to_action: Discover more today"
+    "body: Discover the in-ear wireless neckband earphones designed for your daily routine. Enjoy up to 60 hours playback at 60 percent volume powered by a 300 mAh battery. When you are in a rush, ASAP Charge delivers 20 hours playback from 10 minutes of charge. Experience audio delivered through 10 mm drivers with a frequency response of 20 Hz to 20 kHz and an impedance of 32 ohm. Stay connected and communicate clearly with dual pairing, a dedicated mic, and convenient Type-C charging. These earphones feature an IPX7 rating and come with a 1 year warranty.",
+    "headline: Upgrade Your Commute and Workout with In-Ear Wireless Neckband Earphones",
+    "call_to_action: Get yours today"
    ],
    "positioning": "Not produced for this campaign.",
    "personas": "Not produced for this campaign.",
@@ -677,8 +677,8 @@
    "gates": [
     "Overall: flag",
     "Sector: 'consumer-electronics' (not regulated; illustrative rules: synthetic, not derived from any regulation)",
-    "claim gate, flag: the cited claim states 20 Hz, 20 kHz, which the statement does not repeat; for the reviewer to judge whether it overstates: 'impedance of 32 ohm'",
-    "claim gate, flag: the cited claim states 32, which the statement does not repeat; for the reviewer to judge whether it overstates: 'frequency response of 20 Hz - 20 kHz'"
+    "claim gate, flag: the cited claim states 32, which the statement does not repeat; for the reviewer to judge whether it overstates: 'frequency response of 20 Hz to 20 kHz'",
+    "claim gate, flag: the cited claim states 20 Hz, 20 kHz, which the statement does not repeat; for the reviewer to judge whether it overstates: 'impedance of 32 ohm'"
    ],
    "gaps": "None declared."
   }
@@ -693,16 +693,14 @@
     "Objective: Launch awareness for the cast iron fry pan"
    ],
    "copy": [
-    "body: Make the switch from non-stick cookware to a 25 cm, 1.6 L, 2.4 kg cast iron fry pan that comes pre-seasoned with vegetable oil. Designed with a long handle plus helper handle, this cookware works on gas, induction, OTG and campfire.",
-    "headline: Upgrade your kitchen with cast iron",
-    "call_to_action: Discover the cast iron fry pan today"
+    "body: Are you ready to transition away from non-stick cookware? Discover a cast iron fry pan that measures 25 cm, holds 1.6 L, and weighs 2.4 kg. This pan is pre-seasoned with vegetable oil so you can start cooking right away. Enjoy the convenience of a long handle plus helper handle for a secure grip. Whether you are cooking at home or outdoors, it works on gas, induction, OTG and campfire.",
+    "headline: Upgrade your kitchen with a versatile cast iron fry pan",
+    "call_to_action: Explore the cast iron fry pan today"
    ],
    "positioning": [
     "For home cooks replacing non-stick cookware, this cast iron fry pan offers a pre-seasoned cooking surface that works on multiple heat sources."
    ],
-   "personas": [
-    "Summary: Home cooks upgrading from non-stick, 25-45, discover through search and recipe blogs, objection: too heavy | Jobs: sear meats evenly; cook without chemical coatings; use across multiple heat sources | Objections: too heavy; requires maintenance; food might stick | Channels: -"
-   ],
+   "personas": "Not produced for this campaign.",
    "insights": [
     "Highlighting pre-seasoned surfaces ready for immediate use",
     "Emphasizing toxin-free, chemical-free, and natural non-stick cooking",
@@ -738,12 +736,15 @@
     "VERIFIED: Long handle plus helper handle"
    ],
    "gates": [
-    "Overall: flag",
+    "Overall: block",
     "Sector: 'kitchenware' (not regulated; illustrative rules: synthetic, not derived from any regulation)",
-    "claim gate, flag: the cited claim states 1.6 L, 2.4 kg, which the statement does not repeat; for the reviewer to judge whether it overstates: '25 cm'",
-    "claim gate, flag: the cited claim states 25 cm, 2.4 kg, which the statement does not repeat; for the reviewer to judge whether it overstates: '1.6 L'",
-    "claim gate, flag: the cited claim states 25 cm, 1.6 L, which the statement does not repeat; for the reviewer to judge whether it overstates: '2.4 kg'",
-    "claim gate, flag: the cited claim states 25 cm, 1.6 L, 2.4 kg, which the statement does not repeat; for the reviewer to judge whether it overstates: 'cast iron fry pan'"
+    "claim gate, flag: the cited claim states 25 cm, 1.6 L, 2.4 kg, which the statement does not repeat; for the reviewer to judge whether it overstates: 'cast iron fry pan'",
+    "claim gate, block: the cited claim does not mention 'measure': 'measures 25 cm' [about: \"measures 25 cm\"]",
+    "claim gate, flag: the cited claim states 1.6 L, 2.4 kg, which the statement does not repeat; for the reviewer to judge whether it overstates: 'measures 25 cm'",
+    "claim gate, block: the cited claim does not mention 'hold': 'holds 1.6 L' [about: \"holds 1.6 L\"]",
+    "claim gate, flag: the cited claim states 25 cm, 2.4 kg, which the statement does not repeat; for the reviewer to judge whether it overstates: 'holds 1.6 L'",
+    "claim gate, block: the cited claim does not mention 'weigh': 'weighs 2.4 kg' [about: \"weighs 2.4 kg\"]",
+    "claim gate, flag: the cited claim states 25 cm, 1.6 L, which the statement does not repeat; for the reviewer to judge whether it overstates: 'weighs 2.4 kg'"
    ],
    "gaps": "None declared."
   }
