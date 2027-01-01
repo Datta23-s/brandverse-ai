@@ -1,0 +1,128 @@
+{
+ "seed": 20261218,
+ "attempt": 0,
+ "session_cap": 15,
+ "forbid_same_request_adjacent": false,
+ "batches": [
+  {
+   "number": 1,
+   "labels": [
+    "C01-01",
+    "C01-02",
+    "C01-03",
+    "C01-04",
+    "C01-05",
+    "C01-06",
+    "C01-07",
+    "C01-08",
+    "C01-09",
+    "C01-10",
+    "C01-11",
+    "C01-12",
+    "C01-13",
+    "C01-14",
+    "C01-15"
+   ],
+   "order": [
+    "R07:baseline_b",
+    "R10:proposed",
+    "R23:baseline_a",
+    "R07:baseline_a",
+    "R10:baseline_a",
+    "R16:baseline_b",
+    "R14:baseline_a",
+    "R22:proposed",
+    "R16:baseline_a",
+    "R08:baseline_a",
+    "R13:baseline_a",
+    "R22:baseline_b",
+    "R01:proposed",
+    "R13:proposed",
+    "R16:proposed"
+   ]
+  },
+  {
+   "number": 2,
+   "labels": [
+    "C02-01",
+    "C02-02",
+    "C02-03",
+    "C02-04",
+    "C02-05",
+    "C02-06",
+    "C02-07",
+    "C02-08",
+    "C02-09",
+    "C02-10",
+    "C02-11",
+    "C02-12",
+    "C02-13",
+    "C02-14",
+    "C02-15"
+   ],
+   "order": [
+    "R19:baseline_b",
+    "R07:proposed",
+    "R20:baseline_a",
+    "R05:baseline_a",
+    "R19:baseline_a",
+    "R22:baseline_a",
+    "R19:proposed",
+    "R04:proposed",
+    "R04:baseline_a",
+    "R10:baseline_b",
+    "R04:baseline_b",
+    "R01:baseline_b",
+    "R13:baseline_b",
+    "R02:baseline_a",
+    "R17:baseline_a"
+   ]
+  },
+  {
+   "number": 3,
+   "labels": [
+    "C03-01",
+    "C03-02"
+   ],
+   "order": [
+    "R11:baseline_a",
+    "R01:baseline_a"
+   ]
+  }
+ ],
+ "unblinding_key": {
+  "C01-01": "R07:baseline_b",
+  "C01-02": "R10:proposed",
+  "C01-03": "R23:baseline_a",
+  "C01-04": "R07:baseline_a",
+  "C01-05": "R10:baseline_a",
+  "C01-06": "R16:baseline_b",
+  "C01-07": "R14:baseline_a",
+  "C01-08": "R22:proposed",
+  "C01-09": "R16:baseline_a",
+  "C01-10": "R08:baseline_a",
+  "C01-11": "R13:baseline_a",
+  "C01-12": "R22:baseline_b",
+  "C01-13": "R01:proposed",
+  "C01-14": "R13:proposed",
+  "C01-15": "R16:proposed",
+  "C02-01": "R19:baseline_b",
+  "C02-02": "R07:proposed",
+  "C02-03": "R20:baseline_a",
+  "C02-04": "R05:baseline_a",
+  "C02-05": "R19:baseline_a",
+  "C02-06": "R22:baseline_a",
+  "C02-07": "R19:proposed",
+  "C02-08": "R04:proposed",
+  "C02-09": "R04:baseline_a",
+  "C02-10": "R10:baseline_b",
+  "C02-11": "R04:baseline_b",
+  "C02-12": "R01:baseline_b",
+  "C02-13": "R13:baseline_b",
+  "C02-14": "R02:baseline_a",
+  "C02-15": "R17:baseline_a",
+  "C03-01": "R11:baseline_a",
+  "C03-02": "R01:baseline_a"
+ },
+ "violations": []
+}

@@ -1,0 +1,268 @@
+=== sitting 1 (15 campaigns) ===
+
+-- C01-01 --
+product : Yatrik Glide Cabin
+audience: Frequent domestic flyers on short business trips
+brief   : Launch awareness for the cabin suitcase
+body: Prepare for your next journey with a cabin suitcase designed for frequent domestic flyers. Featuring a German Makrolon polycarbonate hard shell with dimensions of 54 x 37.5 x 23.5 cm and a capacity of 40 litres, it offers a reliable structure for your travels. Move effortlessly through terminals with 8 Japanese Hinomoto wheels. Secure your belongings with the one-push TSA-approved lock and YKK zippers.
+headline: Elevate your short business trips
+call_to_action: Discover the collection today
+
+-- C01-02 --
+product : Pagdandi Stroll Lite
+audience: Office workers who walk to and from transit
+brief   : Launch awareness for the lightweight walking shoe
+body: Navigate your daily transit with walking shoes featuring a knit upper and a rubber and EVA sole. Designed with a lace-up, low top, medium width, almond toe, and low arch, they fit your routine. Please note that these shoes are not water resistant.
+headline: Lightweight Walking Shoes for Your Daily Transit
+call_to_action: Discover more about our walking shoes
+
+-- C01-03 --
+product : Lohaar Cast Iron Kadai 2.5
+audience: Home cooks who deep-fry and cook Indian dishes daily
+brief   : Launch awareness for the cast iron kadai
+body: Enhance your daily cooking routine with our 2.5 L cast iron kadai, weighing 2.4 kg. It features two handles and works on gas, induction, OTG, and campfire. It comes pre-seasoned with vegetable oil.
+headline: Discover the Cast Iron Kadai for Your Kitchen
+call_to_action: Explore the kadai today
+
+-- C01-04 --
+product : Yatrik Glide Cabin
+audience: Frequent domestic flyers on short business trips
+brief   : Launch awareness for the cabin suitcase
+body: Travel smarter on your domestic flights with a cabin suitcase featuring dimensions of 54 x 37.5 x 23.5 cm and a capacity of 40 litres. Experience smooth movement supported by 8 Japanese Hinomoto wheels. Built for your journeys, it includes a German Makrolon polycarbonate hard shell, a one-push TSA-approved lock, and YKK zippers.
+headline: Upgrade your short business trips
+call_to_action: Discover more today
+
+-- C01-05 --
+product : Pagdandi Stroll Lite
+audience: Office workers who walk to and from transit
+brief   : Launch awareness for the lightweight walking shoe
+body: Make your commute to and from the office effortless. Designed for your journey, featuring a knit upper, rubber and EVA sole, lace-up design, low top, medium width, almond toe, and low arch. Please note that this product is not water resistant.
+headline: Upgrade Your Daily Transit Walk
+call_to_action: Discover more today
+
+-- C01-06 --
+product : Ember Lane Protein Coffee - Classic
+audience: Gym-goers who drink coffee before workouts
+brief   : Launch awareness for the protein coffee
+body: Get ready for your training session with 15 g protein per sachet and 2 espresso shots per sachet. Each pack contains 5 sachets per pack, and you can mix with cold water or milk. Enjoy your drink with no added sugar and under 97 calories per sachet.
+headline: Power up your workout with protein and espresso
+call_to_action: Try it today
+
+-- C01-07 --
+product : Ustara Haldi Shave Foam
+audience: Men aged 20-35 with sensitive skin who shave often
+brief   : Launch awareness for the shaving foam
+body: Discover the 264 g pack designed for your routine. Our formula contains turmeric and saffron. It is alcohol-free, SLS-free, paraben-free, and cruelty-free.
+headline: Upgrade Your Shave
+call_to_action: Get yours today
+
+-- C01-08 --
+product : Lohaar Cast Iron Fry Pan 25
+audience: Home cooks replacing non-stick cookware
+brief   : Launch awareness for the cast iron fry pan
+body: Discover a new way to cook at home as you transition from non-stick cookware. This cast iron, 25 cm, 1.6 L, 2.4 kg fry pan comes pre-seasoned with vegetable oil. Designed for convenience, it features a long handle plus helper handle. You can use it because it works on gas, induction, OTG and campfire.
+headline: Upgrade Your Kitchen With Cast Iron
+call_to_action: Explore this pan today
+
+-- C01-09 --
+product : Ember Lane Protein Coffee - Classic
+audience: Gym-goers who drink coffee before workouts
+brief   : Launch awareness for the protein coffee
+body: Power up your pre-workout routine with a drink designed for your active lifestyle. Each pack includes 5 sachets per pack, and you can mix with cold water or milk. Every serving features 15 g protein per sachet, 2 espresso shots per sachet, and is under 97 calories per sachet with no added sugar.
+headline: Fuel Your Workout with Protein Coffee
+call_to_action: Get your pack today
+
+-- C01-10 --
+product : Yatrik Glide Pack
+audience: Frequent domestic flyers who carry a laptop
+brief   : Launch awareness for the travel backpack
+body: Prepare for your travels with a backpack designed to meet your journey's needs. Crafted from reverse-coated nylon with vegan leather trims, it has a size of 47 x 31 x 19 cm, a capacity of 30 litres, and a weight of 1.3 kg. Organize your essentials with 2 water bottle/umbrella compartments and a magnetic passport pocket. Keep your computer secure in the microsuede-lined laptop sleeve, which fits up to a 15.6-inch laptop. Plus, the luggage sleeve fits the brand's suitcases.
+headline: Travel Smarter on Your Next Domestic Flight
+call_to_action: Discover the travel backpack today
+
+-- C01-11 --
+product : Ustara Tri-Edge Razor
+audience: Men aged 20-35 who shave several times a week
+brief   : Launch awareness for the 3-blade razor
+body: Experience a smoother shave for your frequent grooming routine. Our razor features a 3-blade system with pivot head to glide easily over your skin, and is infused with Vitamin E.
+headline: Upgrade your routine with a 3-blade system with pivot head
+call_to_action: Discover the 3-blade razor today
+
+-- C01-12 --
+product : Lohaar Cast Iron Fry Pan 25
+audience: Home cooks replacing non-stick cookware
+brief   : Launch awareness for the cast iron fry pan
+body: Are you ready to transition away from non-stick cookware? Discover a cast iron fry pan that measures 25 cm, holds 1.6 L, and weighs 2.4 kg. This pan is pre-seasoned with vegetable oil so you can start cooking right away. Enjoy the convenience of a long handle plus helper handle for a secure grip. Whether you are cooking at home or outdoors, it works on gas, induction, OTG and campfire.
+headline: Upgrade your kitchen with a versatile cast iron fry pan
+call_to_action: Explore the cast iron fry pan today
+
+-- C01-13 --
+product : Tidewell Loop N2
+audience: College students who commute and work out
+brief   : Launch awareness for the neckband
+body: Discover in-ear wireless neckband earphones designed for your daily routine. Enjoy up to 60 hours playback (at 60% volume) and rely on the 300 mAh battery. When you are in a rush, ASAP Charge delivers 20 hours playback from 10 minutes of charge. Experience clear audio driven by 10 mm drivers and impedance 32 ohm with a frequency response 20 Hz - 20 kHz. Built with an IPX7 rating, these earphones feature Type-C charging, dual pairing, and a dedicated mic. Plus, you get peace of mind with a 1 year warranty.
+headline: Power Through Your Campus Commute and Workouts
+call_to_action: Explore the Neckband Today
+
+-- C01-14 --
+product : Ustara Tri-Edge Razor
+audience: Men aged 20-35 who shave several times a week
+brief   : Launch awareness for the 3-blade razor
+body: Maintain your grooming routine with our 3-blade system with pivot head. It is infused with Vitamin E.
+headline: Discover a smooth shave for your routine
+call_to_action: Discover more today
+
+-- C01-15 --
+product : Ember Lane Protein Coffee - Classic
+audience: Gym-goers who drink coffee before workouts
+brief   : Launch awareness for the protein coffee
+body: Prepare for your workout by enjoying a delicious coffee experience designed for your active routine. Each pack contains 5 sachets per pack, and you can mix with cold water or milk. Every sachet features 15 g protein per sachet, 2 espresso shots per sachet, no added sugar, and under 97 calories per sachet.
+headline: Power your workout with protein and espresso
+call_to_action: Try it today
+
+=== sitting 2 (15 campaigns) ===
+
+-- C02-01 --
+product : Verdano Whey Iso+Conc - Chocolate
+audience: Recreational gym-goers new to protein supplements
+brief   : Launch awareness for the whey protein
+body: If you are new to protein supplements, finding the right option matters. This product features a whey protein isolate and concentrate blend, with 1 kg total weight. Every serving delivers 24 g protein, 11.5 g essential amino acids, 5.4 g BCAAs, and 1 g glutamine. It is sweetened with fruit and dates, and contains naturally occurring sugar. You will also find 4 billion CFU probiotics, digestive enzymes, and Velositol.
+footer: Illustrative disclaimer (synthetic rule): protein content varies by serving size.
+Illustrative disclaimer (synthetic rule): consult a qualified professional before use.
+headline: Support your routine with quality whey protein
+call_to_action: Discover more today
+
+-- C02-02 --
+product : Yatrik Glide Cabin
+audience: Frequent domestic flyers on short business trips
+brief   : Launch awareness for the cabin suitcase
+body: Prepare for your travels with dimensions of 54 x 37.5 x 23.5 cm and a capacity of 40 litres. Built with a German Makrolon polycarbonate hard shell, this cabin suitcase includes 8 Japanese Hinomoto wheels, a one-push TSA-approved lock, and YKK zippers.
+headline: Travel efficiently on your next short business trip
+call_to_action: Discover the cabin suitcase today
+
+-- C02-03 --
+product : Verdano Marine Collagen - Orange
+audience: Adults aged 25-40 interested in skin and joint supplements
+brief   : Launch awareness for the marine collagen
+body: Support your routine with 8000 mg marine collagen (Type I and III). Our formula contains hyaluronic acid, rosehip, astaxanthin, biotin, vitamin C (acerola), and vitamin E.
+footer: Illustrative disclaimer (synthetic rule): consult a qualified professional before use.
+headline: Discover Our Marine Collagen Formula
+call_to_action: Learn more today
+
+-- C02-04 --
+product : Kavira Orbit
+audience: Young working professionals who want a dressier watch
+brief   : Launch awareness for the round-dial calling smartwatch
+body: Upgrade your daily style with a dressier watch designed for young working professionals. Enjoy a clear view on the 1.43-inch AMOLED display with 466 x 466 resolution, housed within a sleek stainless steel frame and a 22 mm strap width. Stay connected on the go with Bluetooth calling and an SOS emergency alert, while exploring 100+ sports modes and 150+ cloud watch faces. Power through your schedule with up to an 8-day battery life and 1 ATM water resistance.
+headline: Meet the round-dial calling smartwatch for your busy workday
+call_to_action: Discover more today
+
+-- C02-05 --
+product : Verdano Whey Iso+Conc - Chocolate
+audience: Recreational gym-goers new to protein supplements
+brief   : Launch awareness for the whey protein
+body: Step into your routine with confidence! Our whey protein isolate and concentrate blend comes in a 1 kg package. Every serving delivers 24 g protein, 11.5 g essential amino acids, 5.4 g BCAAs, and 1 g glutamine. Plus, our formula contains Velositol, 4 billion CFU probiotics, and digestive enzymes. It is sweetened with fruit and dates and contains naturally occurring sugar.
+footer: Illustrative disclaimer (synthetic rule): protein content varies by serving size.
+Illustrative disclaimer (synthetic rule): consult a qualified professional before use.
+headline: Discover a new way to support your gym goals with our protein blend
+call_to_action: Try it today
+
+-- C02-06 --
+product : Lohaar Cast Iron Fry Pan 25
+audience: Home cooks replacing non-stick cookware
+brief   : Launch awareness for the cast iron fry pan
+body: Make the switch from non-stick cookware to a reliable cooking essential. This cast iron fry pan measures 25 cm, holds 1.6 L, and weighs 2.4 kg. It comes pre-seasoned with vegetable oil, features a long handle plus helper handle, and works on gas, induction, OTG and campfire.
+headline: Upgrade your kitchen with cast iron
+call_to_action: Discover the fry pan today
+
+-- C02-07 --
+product : Verdano Whey Iso+Conc - Chocolate
+audience: Recreational gym-goers new to protein supplements
+brief   : Launch awareness for the whey protein
+body: If you are new to protein supplements, discover how our whey protein isolate and concentrate blend can support your fitness goals. Each 1 kg package contains Velositol, 24 g protein, 11.5 g essential amino acids, 5.4 g BCAAs, and 1 g glutamine per serving. For your digestive comfort, the formula includes 4 billion CFU probiotics and contains digestive enzymes. Enjoy the taste of a product sweetened with fruit and dates, which contains naturally occurring sugar.
+footer: Illustrative disclaimer (synthetic rule): protein content varies by serving size.
+Illustrative disclaimer (synthetic rule): consult a qualified professional before use.
+headline: Support your fitness journey with our whey protein blend
+call_to_action: Discover our whey protein blend today
+
+-- C02-08 --
+product : Kavira Arc
+audience: Young working professionals tracking health
+brief   : Launch awareness for the large-display smartwatch
+body: Support your active routine with a 1.96-inch AMOLED display featuring 600 nits peak brightness and an Always-On Display. Stay on top of your wellness by tracking heart rate, SpO2, stress, and sleep. Navigate easily using the functional crown and shortcut button. Enjoy up to 7 days on a single charge and power up conveniently with the Type-C dock charger.
+headline: Meet the Smartwatch Built for Your Busy Routine
+call_to_action: Discover more today
+
+-- C02-09 --
+product : Kavira Arc
+audience: Young working professionals tracking health
+brief   : Launch awareness for the large-display smartwatch
+body: Stay connected and keep your wellness in view with a 1.96-inch AMOLED display, 600 nits peak brightness, and an Always-On Display. Effortlessly navigate your day using the functional crown and shortcut button while monitoring what matters most, as it tracks heart rate, SpO2, stress and sleep. Enjoy reliable power lasting up to 7 days on a single charge, and recharge with ease using the Type-C dock charger.
+headline: Meet the smartwatch designed for your active routine
+call_to_action: Discover more today
+
+-- C02-10 --
+product : Pagdandi Stroll Lite
+audience: Office workers who walk to and from transit
+brief   : Launch awareness for the lightweight walking shoe
+body: Discover the knit upper walking shoe designed with a rubber and EVA sole, an almond toe, a low arch, a low top, a medium width, and a lace-up design. Please note that this shoe is not water resistant.
+headline: Meet your transit walking shoe
+call_to_action: Explore the collection today
+
+-- C02-11 --
+product : Kavira Arc
+audience: Young working professionals tracking health
+brief   : Launch awareness for the large-display smartwatch
+body: Discover a device featuring a 1.96-inch AMOLED display with 600 nits peak brightness. Enjoy the convenience of an Always-On Display and a Type-C dock charger, delivering up to 7 days on a single charge. Navigate easily using the functional crown and shortcut button while you track heart rate, SpO2, stress and sleep.
+headline: Meet the smartwatch designed for your workday
+call_to_action: Explore the features today
+
+-- C02-12 --
+product : Tidewell Loop N2
+audience: College students who commute and work out
+brief   : Launch awareness for the neckband
+body: Discover the in-ear wireless neckband earphones designed to keep up with your schedule. Enjoy up to 60 hours playback at 60 percent volume and a 300 mAh battery. When you are in a rush, ASAP Charge delivers 20 hours playback from 10 minutes of charge. Connect multiple devices easily with dual pairing and Type-C charging, and talk clearly using the dedicated mic. Experience rich sound from 10 mm drivers, featuring an impedance of 32 ohm and a frequency response of 20 Hz - 20 kHz. Built with an IPX7 rating and backed by a 1 year warranty.
+headline: Power Through Your Campus Commute and Workouts
+call_to_action: Explore the neckband today
+
+-- C02-13 --
+product : Ustara Tri-Edge Razor
+audience: Men aged 20-35 who shave several times a week
+brief   : Launch awareness for the 3-blade razor
+body: Discover a tool designed for your daily grooming routine. Our razor features a 3-blade system with a pivot head and is infused with Vitamin E.
+headline: Upgrade your routine with our 3-blade system
+call_to_action: Explore the razor today
+
+-- C02-14 --
+product : Tidewell Pods Q1
+audience: College students who commute and want noise cancellation
+brief   : Launch awareness for the ANC earbuds
+body: Transform how you travel with true wireless earbuds featuring active noise cancellation up to 32 dB. Stay focused on your goals with quad mics equipped with ENx technology, and enjoy versatile sound profiles using dual EQ modes including Signature and Balanced. Experience smooth performance with BEAST Mode low latency of 50 ms, and power up easily with Type-C charging.
+headline: Upgrade Your Daily Commute
+call_to_action: Discover more today
+
+-- C02-15 --
+product : Ember Lane Protein Coffee - Hazelnut
+audience: Gym-goers who want a flavoured option
+brief   : Launch the hazelnut flavour
+body: Satisfy your cravings with our hazelnut flavour option designed for your routine. Each pack contains 5 sachets. Every single sachet delivers 2 espresso shots, 15 g protein, and no added sugar, all while keeping it under 97 calories per sachet.
+headline: Discover Hazelnut Flavour
+call_to_action: Try it today
+
+=== sitting 3 (2 campaigns) ===
+
+-- C03-01 --
+product : Pagdandi Grove Sneaker
+audience: Office workers interested in lower-impact materials
+brief   : Launch awareness for the wood-pulp-fibre sneaker
+body: Bring a fresh perspective to your workday while keeping your goals in mind. Our latest sneaker is crafted using wood pulp fibers, offering a versatile design suitable for both men and women.
+headline: Step into lower-impact materials with our newest sneaker
+call_to_action: Discover the collection today
+
+-- C03-02 --
+product : Tidewell Loop N2
+audience: College students who commute and work out
+brief   : Launch awareness for the neckband
+body: Discover the in-ear wireless neckband earphones designed for your daily routine. Enjoy up to 60 hours playback at 60 percent volume powered by a 300 mAh battery. When you are in a rush, ASAP Charge delivers 20 hours playback from 10 minutes of charge. Experience audio delivered through 10 mm drivers with a frequency response of 20 Hz to 20 kHz and an impedance of 32 ohm. Stay connected and communicate clearly with dual pairing, a dedicated mic, and convenient Type-C charging. These earphones feature an IPX7 rating and come with a 1 year warranty.
+headline: Upgrade Your Commute and Workout with In-Ear Wireless Neckband Earphones
+call_to_action: Get yours today

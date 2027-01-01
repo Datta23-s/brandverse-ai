@@ -32,14 +32,34 @@ def main() -> int:
         sealed = Path(args[i + 1])
         del args[i : i + 2]
     packets = json.loads((RATING / f"{args[0]}.review.json").read_text(encoding="utf-8"))
-    hits = [
-        f"{p['label']} {section}: {m.group(0)!r}"
-        for p in packets
-        for section, body in p["sections"].items()
-        for line in ([body] if isinstance(body, str) else body)
-        for m in PATTERN.finditer(line)
-    ]
-    same_layout = len({tuple(p["sections"]) for p in packets}) == 1
+    # Handle both approval queue format (sections) and blind presentation format (copy/product/objective/audience)
+    hits = []
+    sections_list = []
+    for p in packets:
+        if "sections" in p:
+            # Approval queue format
+            sections_list.append(tuple(p["sections"].keys()))
+            for section, body in p["sections"].items():
+                for line in ([body] if isinstance(body, str) else body):
+                    for m in PATTERN.finditer(line):
+                        hits.append(f"{p['label']} {section}: {m.group(0)!r}")
+        elif "copy" in p:
+            # Blind presentation format
+            sections_list.append(tuple(sorted(p.keys())))
+            for key in ["product", "audience", "objective"]:
+                if key in p and isinstance(p[key], str):
+                    for m in PATTERN.finditer(p[key]):
+                        hits.append(f"{p['label']} {key}: {m.group(0)!r}")
+            copy = p.get("copy", {})
+            if isinstance(copy, dict):
+                for k, v in copy.items():
+                    if isinstance(v, str):
+                        for m in PATTERN.finditer(v):
+                            hits.append(f"{p['label']} copy.{k}: {m.group(0)!r}")
+            sections_list.append(tuple(sorted(p.keys())))
+        else:
+            sections_list.append(())
+    same_layout = len(set(sections_list)) == 1
     ok = not hits and same_layout
     lines = [f"{len(packets)} packets; same sections: {same_layout}; hits: {len(hits)}", *hits]
     if sealed is None:

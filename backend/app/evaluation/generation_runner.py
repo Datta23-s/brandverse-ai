@@ -134,16 +134,13 @@ class ApiRunner:
                 """
             )
             rows = await cur.fetchall()
-            # Map brief to brand_id via test set
-            for row in rows:
-                brief = row[0]
-                for rid, meta in self._index.items():
-                    if meta.brief == brief:
+            rejected_briefs = {row[0] for row in rows}
+            self._blocked_brands = set()
+            for rid, meta in self._index.items():
+                if rid in self._inputs:
+                    inp = self._inputs[rid]
+                    if inp.brief in rejected_briefs:
                         self._blocked_brands.add(meta.brand_id)
-                        break
-        # Amendment 7e: brands whose Proposed position-1 campaign was rejected
-        # These run round 2 (and 3) with empty Proposed-arm memory, flagged as proposed_blocked
-        self._blocked_brands: set[str] = set()
 
     # ── seeding ──────────────────────────────────────────────────────────────────────────────
 
