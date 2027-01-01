@@ -49,6 +49,10 @@ class RunState(TypedDict, total=False):
     memory_similarities: list[float]  # S of each recalled item, step 4: the engine's quantity
     memory_persona_scored: bool  # the hits in `memory_hits` were scored with C
     arm: Arm
+    # Amendment 7e: when true and arm='proposed', this run runs with empty Proposed-arm memory
+    # (no injection, no write-back from previous round). Set for rule 2.53: position-1 Proposed
+    # rejected blocks brand's Proposed arm in later rounds.
+    proposed_blocked: bool
     research_score: float  # R
     depth: Depth
     # "requested": the run does the depth the request named (baselines, tuning, the stage-2 runs).

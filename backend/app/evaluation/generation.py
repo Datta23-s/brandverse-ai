@@ -295,6 +295,9 @@ async def generate(
     (`app/evaluation/strong_tier.py`)."""
     report = Report()
     if (position := int(wave.split(":")[1])) > 1:
+        # Amendment 7e: load blocked brands for round 2+ (Proposed arm runs with empty memory)
+        if hasattr(runner, "_load_blocked_brands"):
+            await runner._load_blocked_brands()
         # Refused, not warned: campaign N+1 reads the memory that N's approval writes. The whole
         # round waits, Baselines included, because splitting it would lose the arms' adjacency.
         if not await runner.decided("proposed", position - 1):

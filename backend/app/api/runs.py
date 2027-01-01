@@ -183,9 +183,9 @@ async def start_run(
     run_id = uuid4()
     async with as_user(pool, identity) as conn:
         await conn.execute(
-            "insert into public.runs (id, org_id, product_id, arm, request) "
-            "values (%s, %s, %s, %s, %s)",
-            (run_id, request.org_id, request.product_id, request.arm, request.model_dump_json()),
+            "insert into public.runs (id, org_id, product_id, arm, request, proposed_blocked) "
+            "values (%s, %s, %s, %s, %s, %s)",
+            (run_id, request.org_id, request.product_id, request.arm, request.model_dump_json(), request.proposed_blocked),
         )
     # A re-run after an infrastructure failure links to the run it replaced, here, at run time.
     replaced = await link_supersession(pool, run_id)

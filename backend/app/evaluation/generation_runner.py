@@ -113,6 +113,37 @@ class ApiRunner:
         self._scope = list(scope) if scope is not None else list(self._index)
         self._seeded: dict[tuple[str, str], SeededOrg] = {}
         self._by_run_id: dict[str, tuple[str, str]] = {}
+        # Amendment 7e: brands whose Proposed position-1 campaign was rejected
+        self._blocked_brands: set[str] = set()
+
+    async def _load_blocked_brands(self) -> None:
+        """Load brands whose Proposed position-1 campaign ended rejected (Amendment 7e)."""
+        async with await psycopg.AsyncConnection.connect(self._dsn, autocommit=True) as c:
+            cur = await c.execute(
+                """
+                SELECT DISTINCT r.request ->> 'brief' as brief
+                FROM approvals a
+                JOIN campaigns c ON c.id = a.campaign_id
+                JOIN runs r ON r.id = c.run_id
+                JOIN organisations o ON o.id = r.org_id
+                WHERE r.arm = 'proposed'
+                  AND a.outcome = 'reject'
+                  AND a.revision_round IN (0, 1)
+                  AND NOT o.is_practice
+                  AND NOT o.is_test
+                """
+            )
+            rows = await cur.fetchall()
+            # Map brief to brand_id via test set
+            for row in rows:
+                brief = row[0]
+                for rid, meta in self._index.items():
+                    if meta.brief == brief:
+                        self._blocked_brands.add(meta.brand_id)
+                        break
+        # Amendment 7e: brands whose Proposed position-1 campaign was rejected
+        # These run round 2 (and 3) with empty Proposed-arm memory, flagged as proposed_blocked
+        self._blocked_brands: set[str] = set()
 
     # ── seeding ──────────────────────────────────────────────────────────────────────────────
 
@@ -224,6 +255,12 @@ class ApiRunner:
     async def start(self, item: Item) -> str:
         inp, meta = self._match(item)
         seeded = await self.ensure_seeded(meta.brand_id, item.arm)
+        # Amendment 7e: Proposed arm runs with empty memory for blocked brands in round 2+
+        proposed_blocked = (
+            item.arm == "proposed"
+            and item.position > 1
+            and meta.brand_id in self._blocked_brands
+        )
         body = {
             "org_id": str(seeded.org_id),
             "product_id": str(seeded.products[meta.product_key]),
@@ -232,6 +269,7 @@ class ApiRunner:
             "depth": ASKED_DEPTH[item.arm],
             "depth_policy": "necessity" if item.arm == "proposed" else "requested",
             "arm": item.arm,
+            "proposed_blocked": proposed_blocked,
         }
         headers = {"Authorization": f"Bearer {self._token_for(seeded.submitter_id)}"}
         resp = await self._client.post("/api/v1/runs", json=body, headers=headers)

@@ -294,6 +294,16 @@ class Nodes:
                 "memory_persona_scored": False,
                 "_detail": f"{state['arm']}: no memory by design (nothing recalled)",
             }
+        # Amendment 7e: Proposed arm runs with empty memory for blocked brands (rule 2.53)
+        if state.get("proposed_blocked", False):
+            return {
+                "memory_hits": [],
+                "memory_coverage": 0.0,
+                "memory_slots": {"filled": 0, "of": 0},
+                "memory_similarities": [],
+                "memory_persona_scored": False,
+                "_detail": f"{state['arm']}: no memory by Amendment 7e (blocked brand, rule 2.53)",
+            }
         with collecting() as timings:
             found = await self.d.retrieve(state, None)
         return {
@@ -469,7 +479,8 @@ class Nodes:
     async def personalise(self, state: RunState) -> dict[str, Any]:
         personas = state.get("agent_outputs", {}).get("A3", {}).get("personas", [])
         update: dict[str, Any] = {"personas": personas, "_detail": f"{len(personas)} personas"}
-        if personas and state.get("arm", "proposed") == "proposed":
+        # Amendment 7e: blocked brands run with empty memory (rule 2.53)
+        if personas and state.get("arm", "proposed") == "proposed" and not state.get("proposed_blocked", False):
             # Now the persona exists: recall again so the M that reuse and write-back decisions use
             # has C (app/memory/recall.py). Replaces the persona-less hits of step 4.
             with collecting() as timings:
@@ -758,6 +769,10 @@ class Nodes:
                 # The baselines have no memory: nothing is proposed, staged or written.
                 await self.emit(state, MEMORY_STEP, StepStatus.COMPLETED, "no memory by design")
                 return {"memory": {"skipped": f"{state['arm']} has no memory"}}
+            # Amendment 7e: Proposed arm runs with empty memory for blocked brands (rule 2.53)
+            if state.get("proposed_blocked", False):
+                await self.emit(state, MEMORY_STEP, StepStatus.COMPLETED, "no memory by Amendment 7e (blocked brand, rule 2.53)")
+                return {"memory": {"skipped": "proposed_blocked (Amendment 7e, rule 2.53)"}}
             try:
                 stage = config.get("configurable", {}).get("stage")
                 if not isinstance(stage, MemoryStage):

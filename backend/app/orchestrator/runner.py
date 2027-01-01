@@ -216,6 +216,7 @@ class Pipeline:
         audience: str | None = None,
         brief_check: dict[str, Any] | None = None,
         arm: Arm = "proposed",
+        proposed_blocked: bool = False,
     ) -> PipelineOutcome:
         await self._events.append(RunStarted(run_id=run_id))
         initial = RunState(
@@ -229,12 +230,14 @@ class Pipeline:
             arm=arm,
             audience=audience,
             brief_check=brief_check,
+            proposed_blocked=proposed_blocked,
             request={
                 "brief": brief,
                 "depth": depth,
                 "arm": arm,
                 "depth_policy": depth_policy,
                 "audience": audience,
+                "proposed_blocked": proposed_blocked,
             },
         )
         return await self._drive(run_id, initial)

@@ -96,6 +96,13 @@ class RunRequest(Contract):
             "engine chooses the depth from R, and `depth` is only recorded as what was asked."
         ),
     )
+    # Amendment 7e: when true and arm='proposed', this run runs with empty Proposed-arm memory
+    # (no injection, no write-back from previous round), and is flagged in the analysis as
+    # proposed_blocked = true. Used for rule 2.53: position-1 Proposed rejected blocks brand.
+    proposed_blocked: bool = Field(
+        default=False,
+        description="If true and arm='proposed', run with empty Proposed-arm memory (Amendment 7e).",
+    )
 
 
 class RunAccepted(Contract):
