@@ -244,6 +244,16 @@ infrastructure failure has no primary result and is reported as such, never drop
 
 **Scope.** Proposed and Baseline B from round 2's first call; Baseline A shows "Not produced". 7d adds no strong-tier call (envelope 14 of 54).
 
+#### Amendment 7e (2027-01-01): blocked brands run round 2 with empty Proposed-arm memory, flagged
+
+*Pre-registration amendment, dated 1 January 2027, by the project owner, after round 1's 24 decisions were final and before round 2's first call. **It is made after round 1's outcomes were seen** (5 Proposed campaigns rejected at position 1), and says so. Append-only: Amendments 7, 7a, 7b, 7c and 7d are not edited.*
+
+**The rule.** Rule 2.53 (runbook, registered 2026-11-30): a position-1 Proposed campaign that ends rejected blocks its brand's round 2. The 5 brands whose Proposed position-1 campaigns ended rejected — Tidewell Audio (B01, 3-blade razor), Kavira Wear (B02, cabin suitcase), Pagdandi Footwear (B04, lightweight walking shoe), Ustara Grooming (B05, protein coffee), Verdano (B06, whey protein) — are **blocked from Proposed memory in round 2**. Their round-2 Proposed campaigns run with **empty memory** (no injection, no write-back from position 1) and are **flagged** in the analysis as `proposed_blocked = true`. The Baselines (A and B) are unaffected and run normally. The Proposed arm's round-3 campaigns for these brands are also blocked from reading memory from round 2 (which is empty), so the memory leg is severed for the brand's remainder.
+
+**Why.** Rule 2.53 was registered on 2026-11-30, before any evaluation call. Round 1 produced 5 Proposed rejections at position 1 (5 of 8 brands). The rule is deterministic and was not chosen after seeing outcomes. Running blocked brands with empty Proposed-arm memory isolates the memory leg and flags it, so the analysis can report what the mechanism would have done without it. This is a conservative application: the brand's Proposed arm loses its memory advantage, and the flag tells the reader.
+
+**No evaluation data existed when this amendment was made.** Read-only against the live project on 2027-01-01: 24 round-1 runs, 0 round-2 runs, 0 round-2 approvals. The evaluation database holds the 24 round-1 decisions (10 approve, 14 reject).
+
 #### Registration 2 of the run order (2026-11-09): the evaluation is 8 brands x 3 campaigns; B09 and B10 are excluded
 
 *A new dated registration, not an edit. Registration 1 (5 November, 10 brands, 30 requests, 90 runs) is superseded in the open: its figures, brand order and order-line hash stay in `evaluation/run_order.yaml` beside the new ones.*
