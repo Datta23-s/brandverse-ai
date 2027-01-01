@@ -66,8 +66,7 @@ Completion = Callable[..., Awaitable[Any]]
 # v2 by AMENDMENT 7c (owner, 2026-12-01): the repair names each broken limit (item a). The repair
 # turn re-sends at most REPAIR_ECHO_CHARS of the invalid reply (item b), so a loop that ran to the
 # cap is never re-sent whole.
-# TEMP-PINNED TO v1 FOR ROUND-1 POSITION-1 REGEN OF C01-14/15 (7c is position-2 only); reverted after.
-REPAIR_PROMPT = ("structured_repair", "v1")
+REPAIR_PROMPT = ("structured_repair", "v2")
 REPAIR_ECHO_CHARS = 4000
 _RETRY_DELAY = re.compile(r'"?retryDelay"?\s*[:=]\s*"?(\d+(?:\.\d+)?)s')
 
